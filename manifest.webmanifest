@@ -1,0 +1,21 @@
+{
+  "name": "مرشد المعلم الذكي",
+  "short_name": "مرشد المعلم",
+  "description": "تطبيق موبايل لإعداد الدروس وتنظيم الشرح والتقويم",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f3f6fb",
+  "theme_color": "#17345b",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
