@@ -15,6 +15,17 @@ input,select,textarea{width:100%;border:1px solid #d7dfeb;border-radius:11px;pad
 <body>
 <header><h1>📘 مرشد المعلم الذكي</h1><p>حضّري درسك، رتّبي خطوات الشرح، واطبعي التحضير لدفتر المدرسة.</p><div class="install-row"><button class="install-app" id="installApp" type="button">📲 تثبيت التطبيق على الهاتف</button><div id="installNote" class="install-note" role="status"></div></div></header>
 <main>
+<section class="card" id="lessonLibrary">
+<h2>📚 مكتبة الدروس — استدعاء التحضير تلقائيًا</h2>
+<p class="muted">احفظي كل درس من كتابك مرة واحدة. بعد ذلك اختاري المادة ثم الوحدة ثم الدرس، وسيُحمّل نص الدرس وبياناته ويُنشئ التحضير تلقائيًا.</p>
+<div class="grid">
+<div><label>اختيار المادة المحفوظة</label><select id="libSubject"><option value="">اختاري المادة</option></select></div>
+<div><label>اختيار الوحدة</label><select id="libUnit" disabled><option value="">اختاري الوحدة</option></select></div>
+<div class="full"><label>اختيار الدرس</label><select id="libLesson" disabled><option value="">اختاري الدرس</option></select></div>
+</div>
+<div class="btns"><button class="primary" id="saveToLibrary" type="button">💾 حفظ الدرس الحالي في المكتبة</button><button class="secondary" id="deleteLibraryLesson" type="button">حذف الدرس المحدد</button></div>
+<div id="libraryStatus" class="status" role="status">المكتبة محفوظة على هذا الهاتف داخل المتصفح.</div>
+</section>
 <section class="card entry">
 <h2>١. بيانات الدرس</h2>
 <div class="grid">
@@ -110,4 +121,59 @@ installButton.addEventListener('click',async()=>{
 });
 window.addEventListener('appinstalled',()=>{installButton.textContent='✓ التطبيق مثبت';showInstallNote('تم تثبيت مرشد المعلم على هاتفك.')});
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js').catch(()=>showInstallNote('التثبيت يحتاج اتصالًا بالإنترنت أول مرة.')))}
+</script><script>
+(function(){
+ const KEY='murshidLessonLibraryV1';
+ const $id=id=>document.getElementById(id);
+ const fields=['grade','subject','unit','lesson','duration','lessonType','strategy','source','focus'];
+ const readLibrary=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){return []}};
+ const writeLibrary=list=>localStorage.setItem(KEY,JSON.stringify(list));
+ const status=msg=>$id('libraryStatus').textContent=msg;
+ const option=(select,value,label)=>{const o=document.createElement('option');o.value=value;o.textContent=label||value;select.appendChild(o)};
+ function refreshSubjects(selected=''){
+  const s=$id('libSubject');s.innerHTML='';option(s,'','اختاري المادة');
+  [...new Set(readLibrary().map(x=>x.subject).filter(Boolean))].sort().forEach(v=>option(s,v));
+  s.value=selected;s.dispatchEvent(new Event('change'));
+ }
+ function refreshUnits(selected=''){
+  const u=$id('libUnit');u.innerHTML='';option(u,'','اختاري الوحدة');u.disabled=true;
+  const subject=$id('libSubject').value;if(!subject)return;
+  [...new Set(readLibrary().filter(x=>x.subject===subject).map(x=>x.unit||'بدون وحدة'))].sort().forEach(v=>option(u,v));
+  u.disabled=u.options.length<=1;u.value=selected;u.dispatchEvent(new Event('change'));
+ }
+ function refreshLessons(selected=''){
+  const l=$id('libLesson');l.innerHTML='';option(l,'','اختاري الدرس');l.disabled=true;
+  const subject=$id('libSubject').value,unit=$id('libUnit').value;if(!subject||!unit)return;
+  readLibrary().filter(x=>x.subject===subject&&(x.unit||'بدون وحدة')===unit).forEach(x=>option(l,x.id,x.lesson));
+  l.disabled=l.options.length<=1;l.value=selected;
+ }
+ function loadSelected(){
+  const record=readLibrary().find(x=>x.id===$id('libLesson').value);if(!record)return;
+  fields.forEach(id=>{if($id(id)&&record[id]!==undefined)$id(id).value=record[id]});
+  status('تم استدعاء بيانات الدرس ونصه من المكتبة. جارٍ إنشاء التحضير…');
+  if(typeof generate==='function'){
+   generate();
+   const addon=$id('addon');if(addon)addon.remove();
+   if(typeof buildTeachingPlanAddon==='function')$id('preview').insertAdjacentHTML('beforeend',buildTeachingPlanAddon());
+   $id('preview').scrollIntoView({behavior:'smooth',block:'start'});
+  }
+ }
+ $id('libSubject').addEventListener('change',()=>refreshUnits());
+ $id('libUnit').addEventListener('change',()=>refreshLessons());
+ $id('libLesson').addEventListener('change',loadSelected);
+ $id('saveToLibrary').addEventListener('click',()=>{
+  const subject=$id('subject').value.trim(),unit=$id('unit').value.trim(),lesson=$id('lesson').value.trim(),source=$id('source').value.trim();
+  if(!subject||!unit||!lesson||!source){status('قبل الحفظ: اكتبي المادة والوحدة وعنوان الدرس، واستخرجي نص الدرس من الكتاب.');return}
+  const record={id:subject+'|'+unit+'|'+lesson,subject,unit,lesson};
+  fields.forEach(id=>record[id]=$id(id).value);
+  const list=readLibrary().filter(x=>x.id!==record.id);list.push(record);
+  try{writeLibrary(list);refreshSubjects(subject);$id('libUnit').value=unit;refreshLessons();$id('libLesson').value=record.id;status('تم حفظ الدرس في مكتبة الهاتف. في المرات القادمة اختاري المادة والوحدة والدرس فقط.')}
+  catch(e){status('لم يتم الحفظ؛ قد تكون مساحة التخزين ممتلئة. اختصري نص الدرس أو احذفي دروسًا قديمة.')}
+ });
+ $id('deleteLibraryLesson').addEventListener('click',()=>{
+  const id=$id('libLesson').value;if(!id){status('اختاري درسًا من المكتبة أولًا.');return}
+  const list=readLibrary().filter(x=>x.id!==id);writeLibrary(list);refreshSubjects($id('libSubject').value);status('تم حذف الدرس المحدد من مكتبة هذا الهاتف.');
+ });
+ refreshSubjects();
+})();
 </script></body></html>
