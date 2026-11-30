@@ -15,8 +15,8 @@
 التحضير الحالي قالب مساعد يعتمد على النص المستخرج؛ ليس توليدًا لغويًا كاملًا بالذكاء الاصطناعي. ربط نموذج AI يحتاج خادمًا آمنًا لحماية مفتاح الخدمة، ولا يجوز وضع مفاتيح API داخل صفحة عامة أو مستودع GitHub.
 
 ## النشر عبر GitHub Pages
-من المستودع: Settings → Pages → Build and deployment → Deploy from a branch → Branch: main → Folder: /(root) → Save.
-بعد تفعيل النشر، افتحي:
+أضفنا سير عمل GitHub Actions للنشر التلقائي عند كل تحديث على فرع `main`. إذا لم يكن GitHub Pages مفعّلًا بعد، افتحي Settings → Pages، ثم اختاري **Source: GitHub Actions** واحفظي. بعد ذلك سيبدأ النشر تلقائيًا، ويمكن متابعة حالته من تبويب Actions.
+بعد نجاح النشر، افتحي:
 https://tanzeil.github.io/Murshid-Almoalem-AI/
 
 ## الاستخدام
