@@ -22,12 +22,13 @@ input,select,textarea{width:100%;border:1px solid #d7dfeb;border-radius:11px;pad
 <div><label>الصف</label><input id="grade" placeholder="مثال: الصف السادس"></div><div><label>المادة</label><input id="subject" placeholder="مثال: الرياضيات"></div>
 <div><label>الوحدة</label><input id="unit" placeholder="اسم الوحدة"></div><div><label>عنوان الدرس</label><input id="lesson" placeholder="عنوان الدرس"></div>
 <div><label>التاريخ</label><input id="date" type="date"></div><div><label>زمن الحصة</label><input id="duration" placeholder="مثال: ٤٥ دقيقة"></div>
+<div><label>طبيعة الدرس</label><select id="lessonType"><option>درس مفاهيم وتعريفات</option><option>درس حل مسائل وتطبيقات</option><option>درس عملي أو تجريبي</option><option>درس مراجعة وتقويم</option><option>درس قراءة وفهم</option></select></div><div><label>استراتيجية التدريس الأساسية</label><select id="strategy"><option>الحوار والمناقشة</option><option>التعلم التعاوني</option><option>حل المشكلات</option><option>التعلم بالاكتشاف</option><option>العصف الذهني</option><option>التعلم العملي والتجريبي</option><option>التعلم القائم على المشاريع</option></select></div>
 <div class="full"><label>اختاري كتاب PDF أو صورة الدرس</label><input id="book" type="file" accept=".pdf,application/pdf,image/*"><small>يدعم استخراج نص PDF، ومحاولة قراءة الصور باستخدام OCR. يلزم اتصال بالإنترنت لتحميل أدوات القراءة لأول مرة.</small></div>
 <div class="full"><div id="status" class="status" role="status">لم يتم اختيار ملف بعد.</div><div class="progress"><span id="bar"></span></div></div>
 <div class="full"><label>نص الدرس المستخرج (راجعيه وصححيه قبل التحضير)</label><textarea id="source" rows="10" placeholder="سيظهر هنا النص المستخرج من الكتاب، ويمكنك أيضًا لصق النص يدويًا."></textarea></div>
 <div class="full"><label>حددي الجزء المطلوب تحضيره (اختياري)</label><textarea id="focus" rows="3" placeholder="مثال: من عنوان (الكسور المتكافئة) إلى نهاية المثال الثاني. اتركيه فارغًا لاستخدام النص كله."></textarea></div>
 </div>
-<div class="btns"><button class="primary" id="make">✨ إنشاء التحضير</button><button class="secondary" id="print">🖨️ طباعة / حفظ PDF</button><button class="secondary" id="save">💾 حفظ التحضير على هذا الجهاز</button><button class="secondary" id="restore">استرجاع المحفوظ</button><button class="secondary" id="clear">مسح البيانات</button></div>
+<div class="btns"><button class="primary" id="make">✨ إنشاء التحضير</button><button class="secondary" id="print">🖨️ طباعة / حفظ PDF</button><button class="secondary" id="save">💾 حفظ التحضير على هذا الجهاز</button><button class="secondary" id="restore">استرجاع المحفوظ</button><button class="secondary" id="clear">مسح البيانات</button><button class="secondary" id="download">⬇️ تنزيل التحضير</button><button class="secondary" id="copy">📋 نسخ التحضير</button></div>
 </section>
 <section class="card"><div id="preview"><h3 style="text-align:center">مرشد المعلم — نموذج التحضير</h3><p class="muted">بعد استخراج نص الدرس، اضغطي «إنشاء التحضير».</p></div></section>
 <section class="card no-print"><h2>ملاحظة عن النسخة</h2><p>هذه النسخة تقرأ نص PDF والصور، وتبني تحضيرًا منظمًا يضم النص الذي استخرجته. التحضير الحالي قالب مساعد وليس توليدًا لغويًا متقدمًا بالذكاء الاصطناعي؛ ربط خدمة AI حقيقية يحتاج خادمًا آمنًا ومفتاح خدمة لا يوضع داخل صفحة GitHub العامة.</p></section>
@@ -47,4 +48,45 @@ const sections=[['الأهداف التعليمية',objectives.join('\n')],['ا
 sections.forEach(([t,b])=>h+='<div class="item"><h4>'+esc(t)+'</h4><div style="white-space:pre-line">'+esc(b)+'</div></div>');h+='<div class="item"><h4>النص المعتمد من الكتاب'+(focus?' — الجزء المحدد':'')+'</h4><div style="white-space:pre-line">'+esc(focus?focus+'\n\n'+source:source)+'</div></div><p style="text-align:left;margin-top:24px">توقيع المعلم: ........................</p><p class="muted">يرجى مراجعة الأهداف والأسئلة والأنشطة وتعديلها بما يناسب محتوى الدرس والصف.</p>';$('preview').innerHTML=h;setStatus('تم إنشاء التحضير. راجعيه ثم احفظيه أو اطبعيه PDF.',100)}
 $('make').addEventListener('click',generate);$('print').addEventListener('click',()=>window.print());$('save').addEventListener('click',()=>{try{localStorage.setItem('murshidDraft',JSON.stringify({fields:['teacher','school','grade','subject','unit','lesson','date','duration','source','focus'].reduce((o,id)=>(o[id]=$(id).value,o),{}),html:$('preview').innerHTML}));setStatus('تم حفظ البيانات والتحضير على هذا الجهاز في المتصفح.',100)}catch(e){setStatus('تعذر الحفظ على الجهاز. استخدمي الطباعة لحفظ PDF.',0)}});$('restore').addEventListener('click',()=>{try{const d=JSON.parse(localStorage.getItem('murshidDraft'));if(!d)throw Error();Object.entries(d.fields).forEach(([id,v])=>$(id).value=v);$('preview').innerHTML=d.html||'';setStatus('تم استرجاع التحضير المحفوظ.',100)}catch(e){setStatus('لا يوجد تحضير محفوظ على هذا الجهاز.',0)}});$('clear').addEventListener('click',()=>{if(!confirm('هل تريدين مسح البيانات الحالية؟'))return;['teacher','school','grade','subject','unit','lesson','date','duration','source','focus'].forEach(id=>$(id).value='');$('book').value='';$('preview').innerHTML='<h3 style="text-align:center">مرشد المعلم — نموذج التحضير</h3><p class="muted">ارفعي كتابًا أو أدخلي نص الدرس.</p>';setStatus('تم مسح البيانات.',0)});
 </script>
-</body></html>
+
+<script>
+/* إضافات تطوير التحضير */
+function buildTeachingPlanAddon(){
+ const title=$('lesson').value.trim()||'موضوع الدرس';
+ const type=$('lessonType').value;
+ const strategy=$('strategy').value;
+ const digits=s=>String(s).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
+ const raw=digits($('duration').value);
+ const match=raw.match(/\d+/);
+ const total=Math.max(20,Math.min(120,match?parseInt(match[0],10):45));
+ const times=[Math.max(3,Math.round(total*.12)),Math.max(5,Math.round(total*.48)),Math.max(4,Math.round(total*.25))];
+ times.push(Math.max(3,total-times.reduce((a,b)=>a+b,0)));
+ const phases=[
+ ['التهيئة واستدعاء المعرفة السابقة',times[0],'سؤال تمهيدي أو موقف مرتبط بحياة المتعلمين.'],
+ ['شرح المفاهيم وبناء التعلم',times[1],'عرض الفكرة تدريجيًا، ثم مناقشة أمثلة الكتاب والتحقق من الفهم.'],
+ ['نشاط تطبيقي تعاوني',times[2],'عمل ثنائي أو مجموعات صغيرة؛ يطبق المتعلمون ما تعلموه على مهمة مناسبة.'],
+ ['تقويم ختامي وغلق الدرس',times[3],'سؤال خروج سريع، تلخيص الفكرة الرئيسة، وتحديد الواجب.']
+ ];
+ let html='<div class="item" id="addon"><h3>الخطة الزمنية التفصيلية</h3><p><b>نوع الدرس:</b> '+esc(type)+'　<b>الاستراتيجية:</b> '+esc(strategy)+'</p><p><b>الزمن المقترح:</b> '+total+' دقيقة (قابل للتعديل)</p>';
+ phases.forEach((p,i)=>html+='<div class="item"><h4>'+(i+1)+'. '+esc(p[0])+' — '+p[1]+' دقيقة</h4><p>'+esc(p[2])+'</p></div>');
+ html+='<h3>أسئلة تحقق متدرجة</h3><div class="item"><h4>مستوى التذكر والفهم</h4><p>عرّف أو اذكر الفكرة الأساسية في درس «'+esc(title)+'».</p><h4>مستوى التطبيق</h4><p>طبّق ما تعلمته على مثال جديد مشابه لأمثلة الكتاب.</p><h4>مستوى التفكير الأعلى</h4><p>فسّر لماذا؟ أو قارن بين طريقتين، وادعم إجابتك بدليل من الدرس.</p></div>';
+ html+='<h3>التمايز ومراعاة الفروق الفردية</h3><div class="item"><p><b>للمتعلمين الذين يحتاجون دعمًا:</b> تقسيم المهمة إلى خطوات صغيرة، استخدام مثال محلول، وتقديم تلميحات وأسئلة مساعدة.</p><p><b>للمتعلمين بالمستوى المتوقع:</b> إنجاز النشاط الأساسي وشرح خطوات الحل أو الفكرة.</p><p><b>للمتعلمين المتقدمين:</b> سؤال إثرائي، مثال من الحياة، أو مهمة تتطلب تفسيرًا وتعميمًا.</p></div>';
+ html+='<h3>بطاقة ملاحظة وتقويم تكويني</h3><div class="item"><p>☐ يشارك في المناقشة</p><p>☐ يشرح المفهوم بلغته</p><p>☐ ينجز التطبيق بصورة صحيحة</p><p>☐ يبرر إجابته أو خطواته</p></div>';
+ html+='<h3>تأمل المعلم بعد الحصة</h3><div class="item"><p>ما الهدف الذي تحقق بصورة جيدة؟ ........................................</p><p>ما المفهوم الذي احتاج إلى إعادة شرح؟ ........................................</p><p>ما التعديل المقترح للحصة القادمة؟ ........................................</p></div></div>';
+ return html;
+}
+$('make').addEventListener('click',()=>{if($('source').value.trim()){const old=$('addon');if(old)old.remove();$('preview').insertAdjacentHTML('beforeend',buildTeachingPlanAddon());}});
+$('download').addEventListener('click',()=>{
+ const content=$('preview').innerHTML;
+ if(!content.trim()){setStatus('أنشئي التحضير أولًا ثم نزليه.',0);return}
+ const doc='<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>تحضير الدرس</title><style>body{font-family:Tahoma,Arial,sans-serif;max-width:900px;margin:24px auto;padding:18px;line-height:1.8;color:#17243a}h3{color:#17345b;border-bottom:2px solid #e8b64b;padding-bottom:6px}h4{color:#2d67b2}.item{border:1px solid #ddd;border-radius:10px;padding:12px;margin:10px 0}.muted{color:#68778d}</style><body>'+content+'</body></html>';
+ const blob=new Blob([doc],{type:'text/html;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download='تحضير-الدرس.html';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
+ setStatus('تم تنزيل نسخة HTML من التحضير. افتحيها من ملفات الهاتف أو اطبعيها PDF.',100);
+});
+$('copy').addEventListener('click',async()=>{
+ const txt=$('preview').innerText.trim();if(!txt){setStatus('أنشئي التحضير أولًا ثم انسخيه.',0);return}
+ try{await navigator.clipboard.writeText(txt);setStatus('تم نسخ نص التحضير.',100)}
+ catch(e){const area=document.createElement('textarea');area.value=txt;document.body.appendChild(area);area.select();const ok=document.execCommand('copy');area.remove();setStatus(ok?'تم نسخ نص التحضير.':'تعذر النسخ؛ استخدمي الطباعة أو التنزيل.',ok?100:0)}
+});
+</script></body></html>
