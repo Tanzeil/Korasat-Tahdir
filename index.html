@@ -62,62 +62,7 @@ sections.forEach(([t,b])=>h+='<div class="item"><h4>'+esc(t)+'</h4><div style="w
 $('make').addEventListener('click',generate);$('print').addEventListener('click',()=>window.print());$('save').addEventListener('click',()=>{try{localStorage.setItem('murshidDraft',JSON.stringify({fields:['teacher','school','grade','subject','unit','lesson','date','duration','source','focus'].reduce((o,id)=>(o[id]=$(id).value,o),{}),html:$('preview').innerHTML}));setStatus('تم حفظ البيانات والتحضير على هذا الجهاز في المتصفح.',100)}catch(e){setStatus('تعذر الحفظ على الجهاز. استخدمي الطباعة لحفظ PDF.',0)}});$('restore').addEventListener('click',()=>{try{const d=JSON.parse(localStorage.getItem('murshidDraft'));if(!d)throw Error();Object.entries(d.fields).forEach(([id,v])=>$(id).value=v);$('prepOutput').innerHTML=d.html||'';setStatus('تم استرجاع التحضير المحفوظ.',100)}catch(e){setStatus('لا يوجد تحضير محفوظ على هذا الجهاز.',0)}});$('clear').addEventListener('click',()=>{if(!confirm('هل تريدين مسح البيانات الحالية؟'))return;['teacher','school','grade','subject','unit','lesson','date','duration','source','focus'].forEach(id=>$(id).value='');$('book').value='';$('prepOutput').innerHTML='<h3>نموذج تحضير الدرس</h3><p class="muted">ارفعي كتابًا أو أدخلي نص الدرس.</p>';$('explainOutput').innerHTML='<h3>سيناريو شرح الدرس</h3><p class="muted">أدخلي نص الدرس ثم أنشئي الشرح.</p>';setStatus('تم مسح البيانات.',0)});
 </script>
 
-<script>
-/* إضافات تطوير التحضير */
-function buildTeachingPlanAddon(){
- const title=$('lesson').value.trim()||'موضوع الدرس';
- const type=$('lessonType').value;
- const strategy=$('strategy').value;
- const digits=s=>String(s).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
- const raw=digits($('duration').value);
- const match=raw.match(/\d+/);
- const total=Math.max(20,Math.min(120,match?parseInt(match[0],10):45));
- const times=[Math.max(3,Math.round(total*.12)),Math.max(5,Math.round(total*.48)),Math.max(4,Math.round(total*.25))];
- times.push(Math.max(3,total-times.reduce((a,b)=>a+b,0)));
- const phases=[
- ['التهيئة واستدعاء المعرفة السابقة',times[0],'سؤال تمهيدي أو موقف مرتبط بحياة المتعلمين.'],
- ['شرح المفاهيم وبناء التعلم',times[1],'عرض الفكرة تدريجيًا، ثم مناقشة أمثلة الكتاب والتحقق من الفهم.'],
- ['نشاط تطبيقي تعاوني',times[2],'عمل ثنائي أو مجموعات صغيرة؛ يطبق المتعلمون ما تعلموه على مهمة مناسبة.'],
- ['تقويم ختامي وغلق الدرس',times[3],'سؤال خروج سريع، تلخيص الفكرة الرئيسة، وتحديد الواجب.']
- ];
- const lessonText=$("source").value.trim();const teachingChunks=lessonText.split(/\n+|(?<=[.!؟?])\s+/).map(s=>s.trim()).filter(s=>s.length>18).slice(0,8);
- let html='<div class="item" id="addon"><h3>الخطة الزمنية التفصيلية</h3><p><b>نوع الدرس:</b> '+esc(type)+'　<b>الاستراتيجية:</b> '+esc(strategy)+'</p><p><b>الزمن المقترح:</b> '+total+' دقيقة (قابل للتعديل)</p>';
- html+='<h3>سيناريو شرح مبسّط للمعلم</h3><div class="item"><p><b>افتتاح الحصة:</b> «اليوم سنتعلم '+esc(title)+'، وفي نهاية الدرس سنكون قادرين على شرح الفكرة وتطبيقها.»</p><p><b>طريقة الشرح:</b> ابدئي بالفكرة الأولى، اشرحيها بكلمات بسيطة، ثم توقفي لسؤال قصير قبل الانتقال إلى الفكرة التالية.</p><p><b>نقاط من نص الدرس تُشرح بالتدرّج:</b></p><ol>'+(teachingChunks.length?teachingChunks.map((s,i)=>'<li style="margin:8px 0">'+esc(s)+'<br><span class="muted">اشرحي هذه النقطة، ثم اسألي المتعلمين: «من يستطيع أن يعيدها بأسلوبه؟»</span></li>').join(''):'<li>راجعي النص المستخرج وأضيفي أهم الأفكار هنا.</li>')+'</ol><p><b>الانتقال بين الأفكار:</b> «بعد أن فهمنا هذه الفكرة، ننتقل الآن إلى الفكرة التالية ونربطها بما سبق.»</p><p><b>غلق الشرح:</b> «من يلخص لنا أهم ما تعلمناه اليوم؟»</p></div>';
- phases.forEach((p,i)=>html+='<div class="item"><h4>'+(i+1)+'. '+esc(p[0])+' — '+p[1]+' دقيقة</h4><p>'+esc(p[2])+'</p></div>');
- html+='<h3>🎭 سيناريو شرح تفاعلي ومشوّق — جاهز للتقديم</h3><div class="item"><p><b>١. افتحي باب الفضول:</b> «قبل ما أقول ليكم عنوان درسنا، عندي سؤال: منو فيكم لاحظ موقفًا في حياته ممكن يكون مرتبطًا بموضوع اليوم؟» امنحيهم لحظات للتفكير، ثم استمعي لإجابتين أو ثلاث.</p><p><b>٢. اربطي إجاباتهم بالدرس:</b> «إجاباتكم فيها أفكار مهمة. اليوم حنكتشف كيف نفسرها وشنو القاعدة أو الفكرة العلمية وراءها.» ثم اكتبي عنوان الدرس.</p><p><b>٣. اشرحي كل فكرة بهذه الخطوات:</b> قولي الفكرة بلغة بسيطة → اعرضي مثال الكتاب → اسألي: «شنو لاحظتوا؟» → خلي أحد التلاميذ يشرح بطريقته → صححي بلطف وأكدي الفكرة.</p><p><b>٤. اصنعي لحظة اكتشاف:</b> قبل شرح الإجابة في المثال، غطّي النتيجة أو توقفي عند السؤال واسألي: «تتوقعوا شنو ح يحصل؟ وليه؟» ثم اكشفي الحل بالتدريج.</p><p><b>٥. انتقلي بسلاسة:</b> «ممتاز، كدا فهمنا الفكرة الأولى. خلونا نشوف كيف بتساعدنا نفهم الفكرة التالية.»</p><p><b>٦. اختمي بمشاركة:</b> «لو داير تشرح درسنا لزول غائب، حتقول ليهو شنو في جملة واحدة؟»</p></div><h3>🗣️ شرح نقاط الكتاب بصوت المعلم</h3><div class="item"><p>استخدمي النقاط التالية كمسار للشرح، وليس قراءة حرفية من الكتاب:</p><ol>'+(teachingChunks.length?teachingChunks.map((s,i)=>'<li style="margin:10px 0"><b>الفكرة '+(i+1)+':</b> '+esc(s)+'<br><b>قولي:</b> «خلونا نفهم الكلام دا ببساطة…» ثم اشرحيه بمثال مناسب لعمر الصف من واقع التلاميذ.<br><b>اسألي:</b> «من يقدر يشرحها بكلامه؟»<br><b>انتقلي:</b> «بعد ما اتضح المعنى، نربطه بالفكرة الجاية.»</li>').join(''):'<li>راجعي نص الكتاب، وحددي كل فكرة رئيسية، ثم اشرحيها: معنى بسيط، مثال، سؤال للتلاميذ، وانتقال للفكرة التالية.</li>')+'</ol><p><b>تنبيه للمعلم:</b> المثال الواقعي يُختار حسب موضوع الدرس والصف؛ لا تذكري مثالًا غير صحيح علميًا لمجرد التشويق.</p></div>'; 
- html+='<h3>أسئلة تحقق متدرجة</h3><div class="item"><h4>مستوى التذكر والفهم</h4><p>عرّف أو اذكر الفكرة الأساسية في درس «'+esc(title)+'».</p><h4>مستوى التطبيق</h4><p>طبّق ما تعلمته على مثال جديد مشابه لأمثلة الكتاب.</p><h4>مستوى التفكير الأعلى</h4><p>فسّر لماذا؟ أو قارن بين طريقتين، وادعم إجابتك بدليل من الدرس.</p></div>';
- html+='<h3>التمايز ومراعاة الفروق الفردية</h3><div class="item"><p><b>للمتعلمين الذين يحتاجون دعمًا:</b> تقسيم المهمة إلى خطوات صغيرة، استخدام مثال محلول، وتقديم تلميحات وأسئلة مساعدة.</p><p><b>للمتعلمين بالمستوى المتوقع:</b> إنجاز النشاط الأساسي وشرح خطوات الحل أو الفكرة.</p><p><b>للمتعلمين المتقدمين:</b> سؤال إثرائي، مثال من الحياة، أو مهمة تتطلب تفسيرًا وتعميمًا.</p></div>';
- html+='<h3>بطاقة ملاحظة وتقويم تكويني</h3><div class="item"><p>☐ يشارك في المناقشة</p><p>☐ يشرح المفهوم بلغته</p><p>☐ ينجز التطبيق بصورة صحيحة</p><p>☐ يبرر إجابته أو خطواته</p></div>';
- html+='<h3>تأمل المعلم بعد الحصة</h3><div class="item"><p>ما الهدف الذي تحقق بصورة جيدة؟ ........................................</p><p>ما المفهوم الذي احتاج إلى إعادة شرح؟ ........................................</p><p>ما التعديل المقترح للحصة القادمة؟ ........................................</p></div></div>';
- return html;
-}
-// إنشاء التحضير والشرح منفصلان؛ كل زر يعالج قسمه فقط.
-$('download').addEventListener('click',()=>{
- const content=$('prepOutput').innerHTML;
- if(!content.trim()){setStatus('أنشئي التحضير أولًا ثم نزليه.',0);return}
- const doc='<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>تحضير الدرس</title><style>body{font-family:Tahoma,Arial,sans-serif;max-width:900px;margin:24px auto;padding:18px;line-height:1.8;color:#17243a}h3{color:#17345b;border-bottom:2px solid #e8b64b;padding-bottom:6px}h4{color:#2d67b2}.item{border:1px solid #ddd;border-radius:10px;padding:12px;margin:10px 0}.muted{color:#68778d}</style><body>'+content+'<script>
-function generateExplanation(){
- const source=$('source').value.trim();if(!source){setStatus('أضيفي نص الدرس أو ارفعي الكتاب أولًا.',0);return}
- const title=val('lesson','موضوع الدرس'),grade=val('grade','الصف'),subject=val('subject','المادة'),unit=val('unit',''),focus=$('focus').value.trim(),selected=focus?focus+'\\n\\n'+source:source;
- const chunks=selected.split(/\\n+|(?<=[.!؟?])\\s+/).map(s=>s.trim()).filter(s=>s.length>12).slice(0,14);
- let h='<h3 style="text-align:center">دليل شرح درس: '+esc(title)+'</h3><p><b>المادة:</b> '+esc(subject)+'　<b>الصف:</b> '+esc(grade)+'　<b>الوحدة:</b> '+esc(unit)+'</p>';
- h+='<div class="item"><h3>١. افتتاح مشوّق</h3><p><b>قولي للتلاميذ:</b> «صباح الخير يا أبطال! قبل ما نبدأ، خلونا نفكر في سؤال مرتبط بموضوعنا اليوم: '+esc(title)+'… شنو بتتوقعوا نتعلم؟»</p><p>امنحيهم وقتًا للتفكير، واستمعي لإجاباتهم، ثم اربطيها بعنوان الدرس.</p></div>';
- h+='<div class="item"><h3>٢. هدف الدرس بلغة بسيطة</h3><p>«في نهاية درسنا اليوم، عايزين نفهم '+esc(title)+'، ونشرح الفكرة بكلامنا، ونستخدمها في مثال مناسب.»</p></div>';
- h+='<div class="item"><h3>٣. الشرح خطوة خطوة من الكتاب</h3><p>لا تقرئي النص كله دفعة واحدة؛ قسّميه إلى أفكار، واشرحي كل فكرة ثم تحققي من الفهم.</p><ol>';
- if(chunks.length){chunks.forEach((s,i)=>{h+='<li style="margin:12px 0"><b>الفكرة '+(i+1)+':</b><p>'+esc(s)+'</p><p><b>اشرحي:</b> فسّري الكلمات الصعبة، ثم أعيدي المعنى بلغة بسيطة مناسبة للصف.</p><p><b>مثال:</b> استخدمي مثال الكتاب إن وجد، أو مثالًا واقعيًا صحيحًا مرتبطًا بالفكرة.</p><p><b>اسألي:</b> «من يقدر يعيد الفكرة بطريقته؟» أو «شنو لاحظتوا؟»</p><p><b>انتقال:</b> «ممتاز، بعد ما فهمنا النقطة دي، ننتقل للنقطة التالية ونربطها بما سبق.»</p></li>'})}else h+='<li>حددي الفكرة الرئيسة، ثم اشرحيها بمثال وسؤال قصير.</li>';
- h+='</ol></div><div class="item"><h3>٤. لحظة اكتشاف</h3><p>اختاري مثالًا من الدرس وتوقفي قبل إظهار الإجابة. اسألي: «تتوقعوا النتيجة شنو؟ وليه؟» ثم ناقشي التوقعات واكشفي الحل بالتدريج.</p></div>';
- h+='<div class="item"><h3>٥. حوار أثناء الشرح</h3><p><b>المعلمة:</b> «شنو الفكرة الأساسية؟»</p><p><b>التلاميذ:</b> يجيبون بألفاظهم.</p><p><b>المعلمة:</b> «من يضيف مثالًا أو يوضح السبب؟»</p><p><b>عند التصحيح:</b> «إجابتك فيها جزء صحيح، خلونا نراجع النقطة دي معًا.»</p></div>';
- h+='<div class="item"><h3>٦. مراجعة ممتعة</h3><ul><li>سؤال سريع عن أهم فكرة.</li><li>صح أم خطأ مع طلب التبرير.</li><li>تحدي دقيقة: اشرحي الفكرة لزميلتك.</li></ul></div>';
- h+='<div class="item"><h3>٧. خاتمة تربط الدرس بالحياة</h3><p>اطلبي من تلميذ تلخيص ما تعلمه، ثم اربطيه بموقف يومي مناسب.</p><p><b>ختام:</b> «أهم شيء اليوم ليس حفظ الكلام فقط، بل فهم الفكرة والقدرة على استخدامها.»</p></div>';
- h+='<div class="item"><h3>نصائح لشرح ممتع</h3><ul><li>غيّري نبرة الصوت عند السؤال وكشف الفكرة.</li><li>استخدمي السبورة لترتيب الأفكار أو رسمها.</li><li>امنحي التلاميذ وقتًا للإجابة.</li><li>اختاري أمثلة دقيقة علميًا ومناسبة لعمر الصف.</li><li>راجعي النص المستخرج؛ قد يخطئ OCR في بعض الكلمات.</li></ul></div><div class="item"><h3>النص المصدر من الكتاب</h3><div style="white-space:pre-line">'+esc(selected)+'</div></div>';
- $('explainOutput').innerHTML=h;setStatus('تم إنشاء الشرح فقط. يمكنك طباعته أو تنزيله أو نسخه.',100);
-}
-$('makeExplanation').addEventListener('click',generateExplanation);
-$('printExplanation').addEventListener('click',()=>window.print());
-function downloadHtmlResult(target,filename,title){const content=$(target).innerHTML;if(!content.trim()){setStatus('أنشئي القسم المطلوب أولًا.',0);return}const doc='<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>'+title+'</title><style>body{font-family:Tahoma,Arial,sans-serif;max-width:900px;margin:24px auto;padding:18px;line-height:1.9;color:#17243a}h3{color:#17345b;border-bottom:2px solid #e8b64b;padding-bottom:6px}h4{color:#2d67b2}.item{border:1px solid #ddd;border-radius:10px;padding:12px;margin:10px 0}</style><body>'+content+'</body></html>';const blob=new Blob([doc],{type:'text/html;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500)}
-$('downloadExplanation').addEventListener('click',()=>downloadHtmlResult('explainOutput','شرح-الدرس.html','شرح الدرس'));
-$('copyExplanation').addEventListener('click',async()=>{const txt=$('explainOutput').innerText.trim();if(!txt){setStatus('أنشئي الشرح أولًا.',0);return}try{await navigator.clipboard.writeText(txt);setStatus('تم نسخ الشرح فقط.',100)}catch(e){const a=document.createElement('textarea');a.value=txt;document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();setStatus(ok?'تم نسخ الشرح فقط.':'تعذر النسخ؛ استخدمي التنزيل.',ok?100:0)}});
-</script></body></html>';
+</body></html>';
  const blob=new Blob([doc],{type:'text/html;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');
  a.href=url;a.download='تحضير-الدرس.html';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
  setStatus('تم تنزيل نسخة HTML من التحضير. افتحيها من ملفات الهاتف أو اطبعيها PDF.',100);
@@ -179,7 +124,7 @@ if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.se
   if(typeof generate==='function'){
    generate();
    // مكتبة الدروس تستدعي تحضير الدفتر فقط؛ الشرح مستقل.
-   $id('preview').scrollIntoView({behavior:'smooth',block:'start'});
+   $id('prepOutput').scrollIntoView({behavior:'smooth',block:'start'});
   }
  }
  $id('libSubject').addEventListener('change',()=>refreshUnits());
@@ -200,4 +145,35 @@ if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.se
  });
  refreshSubjects();
 })();
+</script><script>
+function generateExplanation(){
+ const source=$('source').value.trim();
+ if(!source){setStatus('أضيفي نص الدرس أو ارفعي الكتاب أولًا.',0);return}
+ const title=val('lesson','موضوع الدرس'),grade=val('grade','الصف'),subject=val('subject','المادة'),unit=val('unit',''),focus=$('focus').value.trim();
+ const selected=focus?focus+'\\n\\n'+source:source;
+ const chunks=selected.split(/\\n+|(?<=[.!؟?])\\s+/).map(s=>s.trim()).filter(s=>s.length>12).slice(0,14);
+ let h='<h3 style="text-align:center">دليل شرح درس: '+esc(title)+'</h3><p><b>المادة:</b> '+esc(subject)+'　<b>الصف:</b> '+esc(grade)+'　<b>الوحدة:</b> '+esc(unit)+'</p>';
+ h+='<div class="item"><h3>١. افتتاح مشوّق</h3><p><b>قولي للتلاميذ:</b> «صباح الخير يا أبطال! قبل ما نبدأ، خلونا نفكر في سؤال مرتبط بموضوعنا اليوم: '+esc(title)+'… شنو بتتوقعوا نتعلم؟»</p><p>امنحيهم وقتًا للتفكير، واستمعي لإجاباتهم، ثم اربطيها بعنوان الدرس.</p></div>';
+ h+='<div class="item"><h3>٢. هدف الدرس بلغة بسيطة</h3><p>«في نهاية درسنا اليوم، عايزين نفهم '+esc(title)+'، ونشرح الفكرة بكلامنا، ونستخدمها في مثال مناسب.»</p></div>';
+ h+='<div class="item"><h3>٣. الشرح خطوة خطوة من الكتاب</h3><p>قسّمي النص إلى أفكار، واشرحي كل فكرة ثم تحققي من الفهم.</p><ol>';
+ if(chunks.length){chunks.forEach((s,i)=>{h+='<li style="margin:12px 0"><b>الفكرة '+(i+1)+':</b><p>'+esc(s)+'</p><p><b>اشرحي:</b> فسّري الكلمات الصعبة، ثم أعيدي المعنى بلغة بسيطة مناسبة للصف.</p><p><b>مثال:</b> استخدمي مثال الكتاب إن وجد، أو مثالًا واقعيًا صحيحًا مرتبطًا بالفكرة.</p><p><b>اسألي:</b> «من يقدر يعيد الفكرة بطريقته؟» أو «شنو لاحظتوا؟»</p><p><b>انتقال:</b> «ممتاز، بعد ما فهمنا النقطة دي، ننتقل للنقطة التالية ونربطها بما سبق.»</p></li>'})}else h+='<li>حددي الفكرة الرئيسة، ثم اشرحيها بمثال وسؤال قصير.</li>';
+ h+='</ol></div><div class="item"><h3>٤. لحظة اكتشاف</h3><p>اختاري مثالًا من الدرس وتوقفي قبل إظهار الإجابة. اسألي: «تتوقعوا النتيجة شنو؟ وليه؟» ثم ناقشي التوقعات واكشفي الحل بالتدريج.</p></div>';
+ h+='<div class="item"><h3>٥. حوار أثناء الشرح</h3><p><b>المعلمة:</b> «شنو الفكرة الأساسية؟»</p><p><b>التلاميذ:</b> يجيبون بألفاظهم.</p><p><b>المعلمة:</b> «من يضيف مثالًا أو يوضح السبب؟»</p><p><b>عند التصحيح:</b> «إجابتك فيها جزء صحيح، خلونا نراجع النقطة دي معًا.»</p></div>';
+ h+='<div class="item"><h3>٦. مراجعة ممتعة</h3><ul><li>سؤال سريع عن أهم فكرة.</li><li>صح أم خطأ مع طلب التبرير.</li><li>تحدي دقيقة: اشرحي الفكرة لزميلتك.</li></ul></div>';
+ h+='<div class="item"><h3>٧. خاتمة تربط الدرس بالحياة</h3><p>اطلبي من تلميذ تلخيص ما تعلمه، ثم اربطيه بموقف يومي مناسب.</p><p><b>ختام:</b> «أهم شيء اليوم ليس حفظ الكلام فقط، بل فهم الفكرة والقدرة على استخدامها.»</p></div>';
+ h+='<div class="item"><h3>نصائح لشرح ممتع</h3><ul><li>غيّري نبرة الصوت عند السؤال وكشف الفكرة.</li><li>استخدمي السبورة لترتيب الأفكار أو رسمها.</li><li>امنحي التلاميذ وقتًا للإجابة.</li><li>اختاري أمثلة دقيقة علميًا ومناسبة لعمر الصف.</li><li>راجعي النص المستخرج؛ قد يخطئ OCR في بعض الكلمات.</li></ul></div><div class="item"><h3>النص المصدر من الكتاب</h3><div style="white-space:pre-line">'+esc(selected)+'</div></div>';
+ $('explainOutput').innerHTML=h;setStatus('تم إنشاء الشرح فقط. يمكنك طباعته أو تنزيله أو نسخه.',100);
+}
+function downloadHtmlResult(target,filename,title){
+ const content=$(target).innerHTML;if(!content.trim()){setStatus('أنشئي القسم المطلوب أولًا.',0);return}
+ const doc='<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>'+title+'</title><style>body{font-family:Tahoma,Arial,sans-serif;max-width:900px;margin:24px auto;padding:18px;line-height:1.9;color:#17243a}h3{color:#17345b;border-bottom:2px solid #e8b64b;padding-bottom:6px}.item{border:1px solid #ddd;border-radius:10px;padding:12px;margin:10px 0}</style><body>'+content+'</body></html>';
+ const blob=new Blob([doc],{type:'text/html;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
+}
+function copySection(target,successMessage){const txt=$(target).innerText.trim();if(!txt){setStatus('أنشئي القسم المطلوب أولًا.',0);return}const a=document.createElement('textarea');a.value=txt;document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();setStatus(ok?successMessage:'تعذر النسخ؛ استخدمي التنزيل.',ok?100:0)}
+$('makeExplanation').addEventListener('click',generateExplanation);
+$('printExplanation').addEventListener('click',()=>window.print());
+$('downloadExplanation').addEventListener('click',()=>downloadHtmlResult('explainOutput','شرح-الدرس.html','شرح الدرس'));
+$('copyExplanation').addEventListener('click',()=>copySection('explainOutput','تم نسخ الشرح فقط.'));
+$('download').addEventListener('click',()=>downloadHtmlResult('prepOutput','تحضير-الدرس.html','تحضير الدرس'));
+$('copy').addEventListener('click',()=>copySection('prepOutput','تم نسخ تحضير الدفتر فقط.'));
 </script></body></html>
