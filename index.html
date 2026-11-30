@@ -1,19 +1,19 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#17345b"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="./icon.svg">
 <title>مرشد المعلم الذكي</title>
 <style>
 :root{--navy:#17345b;--blue:#2d67b2;--gold:#e8b64b;--bg:#f3f6fb;--ink:#17243a}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Tahoma,Arial,sans-serif;color:var(--ink)}
-header{background:linear-gradient(135deg,#17345b,#2d67b2);color:white;padding:24px 18px 30px;border-radius:0 0 26px 26px}header h1{margin:0 0 8px;font-size:25px}header p{margin:0;opacity:.9;font-size:14px}
+header{background:linear-gradient(135deg,#17345b,#2d67b2);color:white;padding:24px 18px 30px;border-radius:0 0 26px 26px}header h1{margin:0 0 8px;font-size:25px}header p{margin:0;opacity:.9;font-size:14px}.install-row{margin-top:16px}.install-app{background:#fff;color:#17345b;border:1px solid #dbe7f8;padding:10px 16px;border-radius:12px;font-size:14px}.install-note{font-size:12px;margin-top:8px;opacity:.88;display:none}.install-note.show{display:block}
 main{max-width:900px;margin:18px auto;padding:0 14px 35px}.card{background:white;border-radius:18px;padding:17px;margin:14px 0;box-shadow:0 4px 18px #17345b12}h2{font-size:18px;color:var(--navy);margin:0 0 14px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}label{display:block;font-size:13px;font-weight:bold;margin-bottom:6px}
 input,select,textarea{width:100%;border:1px solid #d7dfeb;border-radius:11px;padding:12px;font:inherit;background:#fff;color:var(--ink)}input[type=file]{padding:9px}.full{grid-column:1/-1}.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:15px}button{border:0;border-radius:12px;padding:13px 17px;font:inherit;font-weight:bold;cursor:pointer}.primary{background:var(--blue);color:white}.secondary{background:#eaf0fa;color:var(--navy)}small,.muted{color:#68778d;font-size:12px}#preview{line-height:1.9}#preview h3{color:var(--navy);border-bottom:2px solid var(--gold);padding-bottom:7px}#preview h4{color:#2d67b2;margin-bottom:4px}.item{border:1px solid #e3e9f2;border-radius:12px;padding:12px;margin:9px 0}.status{padding:10px;border-radius:10px;background:#eef4ff;margin-top:10px;white-space:pre-line}.progress{height:8px;background:#e5eaf2;border-radius:8px;overflow:hidden;margin-top:8px}.progress span{display:block;height:100%;width:0;background:#2d67b2;transition:width .2s}
 @media(max-width:520px){.grid{grid-template-columns:1fr}header h1{font-size:22px}}@media print{body{background:white}header,.entry,.btns,.no-print{display:none!important}main{margin:0;max-width:none;padding:0}.card{box-shadow:none;padding:0}#preview{display:block}}
 </style>
 </head>
 <body>
-<header><h1>📘 مرشد المعلم الذكي</h1><p>ارفعي كتابك، استخرجي نص الدرس، ثم جهزي تحضيرًا منظمًا قابلًا للطباعة.</p></header>
+<header><h1>📘 مرشد المعلم الذكي</h1><p>حضّري درسك، رتّبي خطوات الشرح، واطبعي التحضير لدفتر المدرسة.</p><div class="install-row"><button class="install-app" id="installApp" type="button">📲 تثبيت التطبيق على الهاتف</button><div id="installNote" class="install-note" role="status"></div></div></header>
 <main>
 <section class="card entry">
 <h2>١. بيانات الدرس</h2>
@@ -67,7 +67,7 @@ function buildTeachingPlanAddon(){
  ['نشاط تطبيقي تعاوني',times[2],'عمل ثنائي أو مجموعات صغيرة؛ يطبق المتعلمون ما تعلموه على مهمة مناسبة.'],
  ['تقويم ختامي وغلق الدرس',times[3],'سؤال خروج سريع، تلخيص الفكرة الرئيسة، وتحديد الواجب.']
  ];
- let html='<div class="item" id="addon"><h3>الخطة الزمنية التفصيلية</h3><p><b>نوع الدرس:</b> '+esc(type)+'　<b>الاستراتيجية:</b> '+esc(strategy)+'</p><p><b>الزمن المقترح:</b> '+total+' دقيقة (قابل للتعديل)</p>';
+ const lessonText=$("source").value.trim();const teachingChunks=lessonText.split(/\n+|(?<=[.!؟?])\s+/).map(s=>s.trim()).filter(s=>s.length>18).slice(0,8);\n let html='<div class="item" id="addon"><h3>الخطة الزمنية التفصيلية</h3><p><b>نوع الدرس:</b> '+esc(type)+'　<b>الاستراتيجية:</b> '+esc(strategy)+'</p><p><b>الزمن المقترح:</b> '+total+' دقيقة (قابل للتعديل)</p>';\n html+='<h3>سيناريو شرح مبسّط للمعلم</h3><div class="item"><p><b>افتتاح الحصة:</b> «اليوم سنتعلم '+esc(title)+'، وفي نهاية الدرس سنكون قادرين على شرح الفكرة وتطبيقها.»</p><p><b>طريقة الشرح:</b> ابدئي بالفكرة الأولى، اشرحيها بكلمات بسيطة، ثم توقفي لسؤال قصير قبل الانتقال إلى الفكرة التالية.</p><p><b>نقاط من نص الدرس تُشرح بالتدرّج:</b></p><ol>'+(teachingChunks.length?teachingChunks.map((s,i)=>'<li style="margin:8px 0">'+esc(s)+'<br><span class="muted">اشرحي هذه النقطة، ثم اسألي المتعلمين: «من يستطيع أن يعيدها بأسلوبه؟»</span></li>').join(''):'<li>راجعي النص المستخرج وأضيفي أهم الأفكار هنا.</li>')+'</ol><p><b>الانتقال بين الأفكار:</b> «بعد أن فهمنا هذه الفكرة، ننتقل الآن إلى الفكرة التالية ونربطها بما سبق.»</p><p><b>غلق الشرح:</b> «من يلخص لنا أهم ما تعلمناه اليوم؟»</p></div>';
  phases.forEach((p,i)=>html+='<div class="item"><h4>'+(i+1)+'. '+esc(p[0])+' — '+p[1]+' دقيقة</h4><p>'+esc(p[2])+'</p></div>');
  html+='<h3>أسئلة تحقق متدرجة</h3><div class="item"><h4>مستوى التذكر والفهم</h4><p>عرّف أو اذكر الفكرة الأساسية في درس «'+esc(title)+'».</p><h4>مستوى التطبيق</h4><p>طبّق ما تعلمته على مثال جديد مشابه لأمثلة الكتاب.</p><h4>مستوى التفكير الأعلى</h4><p>فسّر لماذا؟ أو قارن بين طريقتين، وادعم إجابتك بدليل من الدرس.</p></div>';
  html+='<h3>التمايز ومراعاة الفروق الفردية</h3><div class="item"><p><b>للمتعلمين الذين يحتاجون دعمًا:</b> تقسيم المهمة إلى خطوات صغيرة، استخدام مثال محلول، وتقديم تلميحات وأسئلة مساعدة.</p><p><b>للمتعلمين بالمستوى المتوقع:</b> إنجاز النشاط الأساسي وشرح خطوات الحل أو الفكرة.</p><p><b>للمتعلمين المتقدمين:</b> سؤال إثرائي، مثال من الحياة، أو مهمة تتطلب تفسيرًا وتعميمًا.</p></div>';
@@ -79,7 +79,27 @@ $('make').addEventListener('click',()=>{if($('source').value.trim()){const old=$
 $('download').addEventListener('click',()=>{
  const content=$('preview').innerHTML;
  if(!content.trim()){setStatus('أنشئي التحضير أولًا ثم نزليه.',0);return}
- const doc='<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>تحضير الدرس</title><style>body{font-family:Tahoma,Arial,sans-serif;max-width:900px;margin:24px auto;padding:18px;line-height:1.8;color:#17243a}h3{color:#17345b;border-bottom:2px solid #e8b64b;padding-bottom:6px}h4{color:#2d67b2}.item{border:1px solid #ddd;border-radius:10px;padding:12px;margin:10px 0}.muted{color:#68778d}</style><body>'+content+'</body></html>';
+ const doc='<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>تحضير الدرس</title><style>body{font-family:Tahoma,Arial,sans-serif;max-width:900px;margin:24px auto;padding:18px;line-height:1.8;color:#17243a}h3{color:#17345b;border-bottom:2px solid #e8b64b;padding-bottom:6px}h4{color:#2d67b2}.item{border:1px solid #ddd;border-radius:10px;padding:12px;margin:10px 0}.muted{color:#68778d}</style><body>'+content+'
+<script>
+let installPromptEvent=null;
+const installButton=document.getElementById('installApp');
+const installNote=document.getElementById('installNote');
+function showInstallNote(message){installNote.textContent=message;installNote.classList.add('show')}
+window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();installPromptEvent=event;installButton.textContent='📲 تثبيت التطبيق على الهاتف'});
+installButton.addEventListener('click',async()=>{
+ if(installPromptEvent){
+  installPromptEvent.prompt();
+  const choice=await installPromptEvent.userChoice;
+  installPromptEvent=null;
+  if(choice&&choice.outcome==='accepted')showInstallNote('تم اختيار تثبيت التطبيق. اتبعي رسالة الهاتف لإكمال التثبيت.');
+  else showInstallNote('يمكنك تثبيته لاحقًا من قائمة المتصفح.');
+ }else{
+  showInstallNote('من Chrome اضغطي ⋮ ثم «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية». إذا لم يظهر الخيار، افتحي الرابط في Chrome وانتظري اكتمال تحميل الصفحة.');
+ }
+});
+window.addEventListener('appinstalled',()=>{installButton.textContent='✓ التطبيق مثبت';showInstallNote('تم تثبيت مرشد المعلم على هاتفك.')});
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js').catch(()=>showInstallNote('التثبيت يحتاج اتصالًا بالإنترنت أول مرة.')))}
+</script></body></html>';
  const blob=new Blob([doc],{type:'text/html;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');
  a.href=url;a.download='تحضير-الدرس.html';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
  setStatus('تم تنزيل نسخة HTML من التحضير. افتحيها من ملفات الهاتف أو اطبعيها PDF.',100);
