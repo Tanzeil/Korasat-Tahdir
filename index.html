@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مرشد المعلم الذكي</title>
+<style>
+:root{--navy:#17345b;--blue:#2d67b2;--gold:#e8b64b;--bg:#f3f6fb;--ink:#17243a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Tahoma,Arial,sans-serif;color:var(--ink)}
+header{background:linear-gradient(135deg,#17345b,#2d67b2);color:white;padding:24px 18px 30px;border-radius:0 0 26px 26px}
+header h1{margin:0 0 8px;font-size:25px}header p{margin:0;opacity:.9;font-size:14px}
+main{max-width:850px;margin:18px auto;padding:0 14px 35px}
+.card{background:white;border-radius:18px;padding:17px;margin:14px 0;box-shadow:0 4px 18px #17345b12}
+h2{font-size:18px;color:var(--navy);margin:0 0 14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+label{display:block;font-size:13px;font-weight:bold;margin-bottom:6px}
+input,select,textarea{width:100%;border:1px solid #d7dfeb;border-radius:11px;padding:12px;font:inherit;background:#fff;color:var(--ink)}
+input[type=file]{padding:9px}
+.full{grid-column:1/-1}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:15px}
+button{border:0;border-radius:12px;padding:13px 17px;font:inherit;font-weight:bold;cursor:pointer}
+.primary{background:var(--blue);color:white}.secondary{background:#eaf0fa;color:var(--navy)}
+small,.muted{color:#68778d;font-size:12px}
+#preview{line-height:1.9}
+#preview h3{color:var(--navy);border-bottom:2px solid var(--gold);padding-bottom:7px}
+#preview h4{color:#2d67b2;margin-bottom:4px}
+.item{border:1px solid #e3e9f2;border-radius:12px;padding:12px;margin:9px 0}
+@media(max-width:520px){.grid{grid-template-columns:1fr}header h1{font-size:22px}}
+@media print{body{background:white}header,.entry,.btns,.no-print{display:none!important}main{margin:0;max-width:none;padding:0}.card{box-shadow:none;padding:0}#preview{display:block}}
+</style>
+</head>
+<body>
+<header><h1>📘 مرشد المعلم الذكي</h1><p>أدخلي بيانات الدرس وأنشئي نموذج تحضير منظمًا.</p></header>
+<main>
+<section class="card entry">
+<h2>١. بيانات الدرس</h2>
+<div class="grid">
+<div><label>اسم المعلم</label><input id="teacher" placeholder="اسم المعلم/المعلمة"></div>
+<div><label>المدرسة</label><input id="school" placeholder="اسم المدرسة"></div>
+<div><label>الصف</label><input id="grade" placeholder="مثال: السادس"></div>
+<div><label>المادة</label><input id="subject" placeholder="مثال: الرياضيات"></div>
+<div><label>الوحدة</label><input id="unit" placeholder="مثال: الأعداد الصحيحة"></div>
+<div><label>عنوان الدرس</label><input id="lesson" placeholder="مثال: القيمة المطلقة"></div>
+<div><label>التاريخ</label><input id="date" type="date"></div>
+<div><label>زمن الحصة</label><input id="duration" placeholder="مثال: ٤٥ دقيقة"></div>
+<div class="full"><label>إضافة الكتاب (PDF أو صورة)</label><input id="book" type="file" accept=".pdf,image/*"><small id="fileinfo">اختيار الملف للتجربة؛ لا تتم قراءة محتواه آليًا في هذه النسخة.</small></div>
+<div class="full"><label>محتوى الدرس من الكتاب</label><textarea id="source" rows="4" placeholder="الصقي نص الدرس أو تعريفاته وأمثلته هنا حتى يظهر ضمن التحضير..."></textarea></div>
+</div>
+<div class="btns"><button class="primary" onclick="generate()">✨ إنشاء التحضير</button><button class="secondary" onclick="window.print()">🖨️ حفظ / طباعة PDF</button><button class="secondary" onclick="clearForm()">مسح البيانات</button></div>
+</section>
+<section class="card"><div id="preview"><h3 style="text-align:center">مرشد المعلم — نموذج التحضير</h3><p class="muted">املئي بيانات الدرس ثم اضغطي «إنشاء التحضير» لعرض النموذج.</p></div></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+$('book').addEventListener('change',()=>{$('fileinfo').textContent=$('book').files[0]?'تم اختيار: '+$('book').files[0].name+' — لم تتم قراءة محتوى الملف في هذه النسخة.':'اختيار ملف الكتاب';});
+function val(id,fallback='........................'){return $(id).value.trim()||fallback}
+function generate(){
+const subject=val('subject','المادة'),unit=val('unit','الوحدة'),lesson=val('lesson','عنوان الدرس'),source=$('source').value.trim();
+const details=[['اسم المعلم',val('teacher')],['المدرسة',val('school')],['الصف',val('grade')],['المادة',subject],['الوحدة',unit],['عنوان الدرس',lesson],['التاريخ',val('date')],['زمن الحصة',val('duration')]];
+let html='<h3 style="text-align:center">مرشد المعلم</h3><p style="text-align:center">نموذج تحضير درس</p><div class="item"><table style="width:100%;border-collapse:collapse">';
+details.forEach(([a,b])=>html+='<tr><td style="padding:5px;border-bottom:1px solid #ddd;font-weight:bold;width:35%">'+a+'</td><td style="padding:5px;border-bottom:1px solid #ddd">'+escapeHtml(b)+'</td></tr>');
+html+='</table></div>';
+const sections=[['الأهداف التعليمية','أن يعرّف التلميذ المفهوم الأساسي للدرس.\nأن يطبق خطوات الحل بصورة صحيحة.\nأن يشارك في حل الأنشطة.'],['الوسائل التعليمية','الكتاب المدرسي، السبورة، أقلام، وأي وسيلة مناسبة لموضوع الدرس.'],['المعرفة السابقة','مراجعة المفاهيم والمهارات المرتبطة بالدرس.'],['التمهيد','طرح سؤال تمهيدي مرتبط بخبرة التلاميذ السابقة، ثم ربط الإجابات بموضوع الدرس.'],['عرض الدرس','١. تقديم المفهوم وشرحه.\n٢. عرض مثال من الكتاب ومناقشة خطواته.\n٣. حل مثال بمشاركة التلاميذ.\n٤. تنفيذ نشاط أو تدريب قصير.'],['نشاط المعلم','الشرح، طرح الأسئلة، توضيح الأمثلة، متابعة أداء التلاميذ.'],['نشاط التلميذ','الاستماع، المناقشة، حل الأمثلة، وتنفيذ النشاط.'],['التقويم','ما الفكرة الأساسية في الدرس؟\nحل سؤال أو مثال للتأكد من الفهم.'],['الواجب المنزلي','حل تدريبات مناسبة من الكتاب المدرسي.'],['ملاحظات المعلم','........................................................................']];
+sections.forEach(([title,body])=>{html+='<div class="item"><h4>'+title+'</h4><div style="white-space:pre-line">'+escapeHtml(body)+'</div></div>'});
+if(source)html+='<div class="item"><h4>محتوى الدرس المضاف من الكتاب</h4><div style="white-space:pre-line">'+escapeHtml(source)+'</div></div>';
+html+='<p style="text-align:left;margin-top:24px">توقيع المعلم: ........................</p>';
+$('preview').innerHTML=html;
+}
+function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function clearForm(){['teacher','school','grade','subject','unit','lesson','date','duration','source'].forEach(id=>$(id).value='');$('book').value='';$('fileinfo').textContent='اختيار ملف الكتاب للتجربة؛ لا تتم قراءة محتواه آليًا.';$('preview').innerHTML='<h3 style="text-align:center">مرشد المعلم — نموذج التحضير</h3><p class="muted">املئي بيانات الدرس ثم اضغطي «إنشاء التحضير» لعرض النموذج.</p>'}
+</script>
+</body></html>
