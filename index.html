@@ -39,7 +39,7 @@ input,select,textarea{width:100%;border:1px solid #d7dfeb;border-radius:11px;pad
 <div class="full" id="bookLessonPicker" style="display:none;border:1px solid #d7dfeb;border-radius:12px;padding:12px;background:#f7faff"><h3 style="margin-top:0;color:#17345b">اختاري الدرس من الكتاب</h3><p class="muted" id="pickerHelp">بعد قراءة الكتاب، اختاري الوحدة ثم عنوان الدرس. سيملأ التطبيق البيانات ويحدد نص الدرس تلقائيًا.</p><div class="grid"><div><label>الوحدة المكتشفة</label><select id="detectedUnit"><option value="">اختاري الوحدة</option></select></div><div><label>عنوان الدرس المكتشف</label><select id="detectedLesson" disabled><option value="">اختاري الدرس</option></select></div></div><small id="pickerNote">قد تختلف عناوين الوحدات والدروس حسب تنسيق الكتاب؛ راجعي الاختيار والنص المستخرج.</small></div><div class="full"><label>النص المستخرج من الكتاب (يمكن مراجعته عند الحاجة)</label><textarea id="source" rows="10" placeholder="سيظهر هنا النص المستخرج من الكتاب، ويمكنك أيضًا لصق النص يدويًا."></textarea><small id="sourceStats">عدد الكلمات: ٠ | عدد الأحرف: ٠</small></div>
 <div class="full"><label>جزء محدد من الدرس (اختياري)</label><textarea id="focus" rows="3" placeholder="مثال: من عنوان (الكسور المتكافئة) إلى نهاية المثال الثاني. اتركيه فارغًا لاستخدام النص كله."></textarea></div>
 </div>
-<div class="btns"><button class="primary" id="makeAll" type="button">حضّر الدرس واشرحه</button><button class="secondary" id="printAll" type="button">طباعة التحضير والشرح PDF</button></div>
+<p class="muted" style="margin-top:10px">المعلم الذكي يعمل على الهاتف دون إعداد حساب أو ربط خدمة. أول مرة يحتاج تنزيل نموذج محلي كبير نسبيًا مع الإنترنت؛ اتركي الصفحة مفتوحة حتى يكتمل، ثم يُعاد استخدامه من ذاكرة المتصفح.</p><div class="btns"><button class="primary" id="makeAll" type="button">حضّر الدرس واشرحه</button><button class="secondary" id="printAll" type="button">طباعة التحضير والشرح PDF</button></div>
 </section>
 <section class="card result-card" id="prepCard"><h2>القسم الأول: تحضير الدرس</h2><p class="muted">هذا القسم خاص بدفتر التحضير. لا يتضمن سيناريو الشرح التفصيلي.</p><div id="prepOutput"><h3>نموذج تحضير الدرس</h3><p class="muted">اضغطي «إنشاء التحضير فقط».</p></div></section>
 <section class="card entry" id="explanationControls"><h2>شرح الدرس</h2><p class="muted">سيظهر هنا الشرح التفصيلي تلقائيًا بعد قراءة الكتاب.</p></section>
@@ -163,7 +163,7 @@ async function requestTeacherAI(){
   const result=parseLocalTeacherJson(raw);
   if(!result.prep||!result.explanation)throw new Error('النموذج المحلي لم ينتج التحضير والشرح معًا.');
   return result;
- })().catch(err=>{teacherAiCachePromise=null;throw err})}
+ })().catch(err=>{teacherAiCacheKey='';teacherAiCachePromise=null;throw err})}
  return teacherAiCachePromise;
 }
 function aiMarkdownToHtml(input){
