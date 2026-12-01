@@ -306,7 +306,7 @@ function autoPrepareFromBook(file,bookText){
 function downloadHtmlResult(target,filename,title){
  const content=$(target).innerHTML;if(!content.trim()){setStatus('أنشئي القسم المطلوب أولًا.',0);return}
  const doc='<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>'+title+'</title><style>body{font-family:Tahoma,Arial,sans-serif;max-width:900px;margin:24px auto;padding:18px;line-height:1.9;color:#17243a}h3{color:#17345b;border-bottom:2px solid #e8b64b;padding-bottom:6px}.item{border:1px solid #ddd;border-radius:10px;padding:12px;margin:10px 0}</style><body>'+content+'<script>
-</script></body></html>';
+<\/script></body></html>';
  const blob=new Blob([doc],{type:'text/html;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
 }
 function copySection(target,successMessage){const txt=$(target).innerText.trim();if(!txt){setStatus('أنشئي القسم المطلوب أولًا.',0);return}const a=document.createElement('textarea');a.value=txt;document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();setStatus(ok?successMessage:'تعذر النسخ؛ استخدمي التنزيل.',ok?100:0)}
