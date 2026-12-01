@@ -97,10 +97,72 @@ async function readPdf(file){
 async function readImage(file){if(!window.Tesseract)await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js');setStatus('تحميل قارئ الصور…',20);const worker=await Tesseract.createWorker('ara+eng',1,{logger:m=>{if(m.status==='recognizing text')setStatus('قراءة الصورة… '+Math.round((m.progress||0)*100)+'%',20+Math.round((m.progress||0)*75))}});try{const result=await worker.recognize(file);return result.data.text}finally{await worker.terminate()}}
 function val(id,f='........................'){return $(id).value.trim()||f}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function generate(){const source=$('source').value.trim();if(!source){setStatus('أضيفي نص الدرس أو ارفعي كتابًا أولًا.',0);return}const title=val('lesson','الدرس المستخرج من الكتاب'),focus=$('focus').value.trim();const chunks=source.split(/(?<=[.!؟?])\s+|\n+/).map(x=>x.trim()).filter(x=>x.length>12);const keywords=[...new Set((source.match(/[\u0600-\u06FF]{4,}/g)||[]).filter(x=>!['الدرس','الكتاب','التلميذ','التلاميذ','المثال','السؤال','الصفحة'].includes(x)).slice(0,12))];const meta=[['المعلم/المعلمة',val('teacher')],['المدرسة',val('school')],['الصف',val('grade')],['المادة',val('subject')],['الوحدة',val('unit')],['رقم الدرس',val('lessonNumber','غير محدد')],['عنوان الدرس',title],['التاريخ',val('date')],['زمن الحصة',val('duration')],['نوع الدرس',val('lessonType')],['استراتيجية التدريس',val('strategy')]];let h='<h3 style="text-align:center">مرشد المعلم الذكي</h3><p style="text-align:center">تحضير درس — مستند إلى النص المستخرج من الكتاب</p><div class="item"><table style="width:100%;border-collapse:collapse">';meta.forEach(([a,b])=>h+='<tr><td style="padding:6px;border-bottom:1px solid #ddd;font-weight:bold;width:36%">'+esc(a)+'</td><td style="padding:6px;border-bottom:1px solid #ddd">'+esc(b)+'</td></tr>');h+='</table></div>';
-const objectives=['أن يحدد المتعلم الفكرة أو المفهوم الأساسي في درس '+title+'.','أن يشرح المتعلم أهم المعلومات والتعريفات الواردة في النص بلغته.','أن يطبق المتعلم ما تعلمه في مثال أو نشاط مناسب لموضوع الدرس.'];const methods='الحوار والمناقشة، الشرح، التعلم التعاوني، والتطبيق العملي بحسب طبيعة المادة.';
-const sections=[['الأهداف التعليمية',objectives.join('\n')],['المفاهيم والمفردات الأساسية',keywords.length?keywords.join('، '):'تُحدد المفاهيم الأساسية من نص الدرس بعد مراجعته.'],['الوسائل التعليمية','الكتاب المدرسي، السبورة، أقلام، ووسيلة تعليمية مناسبة لموضوع الدرس.'],['المعرفة السابقة','مراجعة المفاهيم والمهارات السابقة التي يرتبط بها موضوع الدرس.'],['التمهيد','ابدئي بسؤال أو موقف من الحياة اليومية يرتبط بموضوع «'+title+'»، ثم اربطي إجابات المتعلمين بعنوان الدرس.'],['طريقة التدريس',val('strategy',methods)],['خطوات عرض الدرس','١. عرض عنوان الدرس وتوضيح الهدف منه.\n٢. قراءة النص المحدد ومناقشة الأفكار الواردة فيه.\n٣. شرح التعريفات والمفاهيم الأساسية بالاستناد إلى النص.\n٤. مناقشة أمثلة الكتاب، ثم حل مثال بمشاركة المتعلمين.\n٥. تكليف المتعلمين بنشاط قصير للتحقق من الفهم.'],['نشاط المعلم','تهيئة الدرس، توضيح المفاهيم، طرح أسئلة، متابعة الإجابات، وتصحيح الفهم.'],['نشاط المتعلم','القراءة، المشاركة في الحوار، تدوين النقاط المهمة، وحل التدريبات.'],['التقويم أثناء الدرس','ما الفكرة الأساسية؟\nاشرح مفهومًا ورد في النص.\nأجب عن سؤال أو حل مثالًا مرتبطًا بالدرس.'],['التقويم الختامي','قدمي سؤالًا قصيرًا يقيس تحقق الأهداف التعليمية، واطلبي من المتعلمين تلخيص ما فهموه.'],['الواجب المنزلي','حل تدريبات مناسبة من الكتاب، أو كتابة ملخص قصير لأهم أفكار الدرس.'],['مراعاة الفروق الفردية','دعم المتعثرين بأسئلة متدرجة، وتقديم سؤال إثرائي للمتعلمين المتقدمين.'],['ملاحظات المعلم','........................................................................']];
-sections.forEach(([t,b])=>h+='<div class="item"><h4>'+esc(t)+'</h4><div style="white-space:pre-line">'+esc(b)+'</div></div>');h+='<div class="item"><h4>النص المعتمد من الكتاب'+(focus?' — الجزء المحدد':'')+'</h4><div style="white-space:pre-line">'+esc(focus?focus+'\n\n'+source:source)+'</div></div><p style="text-align:left;margin-top:24px">توقيع المعلم: ........................</p><p class="muted">يرجى مراجعة الأهداف والأسئلة والأنشطة وتعديلها بما يناسب محتوى الدرس والصف.</p>';const signals=extractBookSignals(focus?focus+'\\n\\n'+source:source);h+=signalPanel(signals);$('prepOutput').innerHTML=h;setStatus('تم إنشاء تحضير الدفتر مع رصد أمثلة وأسئلة وعناوين من النص. راجعي العناصر المستخرجة قبل الاعتماد.',100)}
+function lessonMaterial(){
+ const source=$('source').value.trim(),focus=$('focus').value.trim(),title=val('lesson','');
+ if(focus)return {text:focus,mode:'الجزء الذي حددته المعلمة'};
+ if(!source)return {text:'',mode:'لا يوجد نص'};
+ if(title){
+  const norm=x=>String(x).toLowerCase().replace(/[ًٌٍَُِّْـ]/g,'').replace(/[أإآ]/g,'ا').replace(/[ى]/g,'ي').replace(/[^\u0600-\u06FFa-z0-9]+/g,' ').trim();
+  const hay=norm(source),needle=norm(title);
+  const at=hay.indexOf(needle);
+  if(at>=0){
+   // Locate the title in original text by a tolerant, punctuation-insensitive search.
+   const rawAt=source.toLowerCase().indexOf(title.toLowerCase());
+   const begin=rawAt>=0?rawAt:Math.max(0,Math.floor(at/Math.max(1,hay.length)*source.length));
+   let material=source.slice(begin);
+   const next=material.slice(Math.min(title.length,300)).search(/(?:^|\n|\s)(?:الوحدة|الدرس|درس\s+[٠-٩0-9]+|الفصل)\s*(?:رقم\s*)?[٠-٩0-9]*\s*[:：\-]/);
+   if(next>120)material=material.slice(0,next);
+   return {text:material.slice(0,18000),mode:'محتوى يبدأ من عنوان الدرس الذي تم العثور عليه'};
+  }
+ }
+ return {text:source.slice(0,18000),mode:'النص المستخرج كاملًا؛ لم يُعثر على تطابق دقيق لعنوان الدرس'};
+}
+function lessonSentences(text){
+ return text.split(/\n+|(?<=[.!؟?؛])\s+/).map(x=>x.replace(/^\[صفحة[^\]]*\]\s*/,'').trim()).filter(x=>x.length>18&&!/^\[صفحة/.test(x)).slice(0,45);
+}
+function buildLessonQuestion(sentence,index){
+ const clean=sentence.replace(/^[\s\-•٠-٩0-9.)]+/,'').trim();
+ if(clean.length<12)return null;
+ return {q:'ما الفكرة أو المعلومة التي يوضحها النص التالي؟ «'+clean.slice(0,240)+'»',a:clean};
+}
+function generate(){
+ const material=lessonMaterial(),source=material.text;
+ if(!source){setStatus('ارفعي الكتاب أو أضيفي نص الدرس أولًا.',0);return}
+ const title=val('lesson','الدرس'),focus=$('focus').value.trim(),sentences=lessonSentences(source),signals=extractBookSignals(source);
+ const meta=[['المعلم/المعلمة',val('teacher')],['المدرسة',val('school')],['الصف',val('grade')],['المادة',val('subject')],['الوحدة',val('unit')],['رقم الدرس',val('lessonNumber','غير محدد')],['عنوان الدرس',title],['التاريخ',val('date')],['زمن الحصة',val('duration','٤٥ دقيقة')],['نوع الدرس',val('lessonType')],['استراتيجية التدريس',val('strategy')]];
+ let h='<h3 style="text-align:center">تحضير دفتر الدروس</h3><p style="text-align:center">تحضير مرتبط بالنص الذي تم استخراجه من الكتاب</p><div class="item"><table style="width:100%;border-collapse:collapse">';
+ meta.forEach(([a,b])=>h+='<tr><td style="padding:6px;border-bottom:1px solid #ddd;font-weight:bold;width:36%">'+esc(a)+'</td><td style="padding:6px;border-bottom:1px solid #ddd">'+esc(b)+'</td></tr>');
+ h+='</table></div><div class="item"><h4>نطاق المحتوى المعتمد</h4><p>'+esc(material.mode)+'</p><p class="muted">راجعي بداية النص ونهايته قبل اعتماد التحضير.</p></div>';
+ const goals=[
+ 'أن يشرح المتعلم '+esc(title)+' اعتمادًا على الأفكار الواردة في النص.',
+ 'أن يستخرج المتعلم المعلومات أو المفاهيم الأساسية من محتوى الدرس.',
+ 'أن يجيب المتعلم عن أسئلة الفهم ويطبق ما ورد في الدرس.'
+ ];
+ const sections=[
+ ['الأهداف التعليمية القابلة للملاحظة',goals.join('\n')],
+ ['المفاهيم والمعلومات الأساسية',sentences.slice(0,6).map((x,i)=>(i+1)+'- '+x).join('\n')||'راجعي النص وحددي المفاهيم الأساسية.'],
+ ['الوسائل التعليمية','الكتاب المدرسي، السبورة، أقلام، وأي صورة أو وسيلة مرتبطة بالمحتوى.'],
+ ['المعرفة السابقة','اسألي المتعلمين عن معلومة سابقة ترتبط بعنوان الدرس، ثم اربطي إجاباتهم بالمحتوى الجديد.'],
+ ['التمهيد','اعرضي عنوان «'+title+'» واسألي: ماذا تعرفون عنه؟ وما الذي تتوقعون تعلمه؟ سجلي إجاباتهم ثم ابدئي قراءة النص.'],
+ ['خطوات سير الدرس','١. قراءة عنوان الدرس وتحديد الفكرة العامة.\n٢. قراءة الفقرة الأولى ومناقشة معناها.\n٣. تقسيم النص إلى أفكار صغيرة، وشرح كل فكرة من النص.\n٤. استخراج الكلمات أو التعريفات المهمة.\n٥. مناقشة أمثلة الكتاب وحلها أمام المتعلمين.\n٦. تدريب فردي قصير ثم مراجعة الإجابات.'],
+ ['دور المعلم','يقرأ الفكرة، يوضح الكلمات الصعبة، يربط المعلومات، يطرح أسئلة متابعة، ويتحقق من فهم جميع المتعلمين.'],
+ ['دور المتعلم','يقرأ، يحدد الفكرة، يشرحها بلغته، يشارك في النقاش، ويحل التدريب.'],
+ ['التقويم البنائي','ما الفكرة الرئيسة؟ اذكر معلومة من النص. وضّح معنى أحد المفاهيم.'],
+ ['التقويم الختامي','اطلبي من المتعلم تلخيص الدرس في ثلاث نقاط، ثم الإجابة عن سؤالين من بنك الأسئلة أدناه.'],
+ ['علاج التعثر والإثراء','للمتعثر: أعيدي شرح فقرة واحدة مع مثال من الكتاب. للمتقدم: اطلبي منه الربط بين فكرتين أو إعطاء تطبيق جديد بعد التحقق من صحته.'],
+ ['الواجب المنزلي','حل التدريبات الموجودة في صفحات الدرس، وكتابة ملخص من ٣ إلى ٥ جمل.'],
+ ['ملاحظات المعلم','........................................................................']
+ ];
+ sections.forEach(([t,b])=>h+='<div class="item"><h4>'+esc(t)+'</h4><div style="white-space:pre-line">'+esc(b)+'</div></div>');
+ const q=sentences.slice(0,8).map(buildLessonQuestion).filter(Boolean);
+ h+='<div class="item"><h3>بنك أسئلة مبني على النص</h3><p class="muted">الإجابات هنا مأخوذة من النص نفسه حتى لا نضيف معلومة غير موجودة في الكتاب.</p>';
+ q.forEach((x,i)=>h+='<p><b>س'+(i+1)+':</b> '+esc(x.q)+'<br><b>الإجابة من النص:</b> '+esc(x.a)+'</p>');
+ if(!q.length)h+='<p>النص قصير أو غير واضح بما يكفي لتكوين أسئلة. راجعي استخراج النص.</p>';
+ h+='</div><div class="item"><h3>أمثلة وأسئلة الكتاب التي تم رصدها</h3>';
+ h+=signalPanel(signals)+'</div><div class="item"><h3>النص المعتمد</h3><div style="white-space:pre-line">'+esc(source)+'</div></div><p>توقيع المعلم: ........................</p>';
+ $('prepOutput').innerHTML=h;setStatus('تم إنشاء التحضير من النص المحدد، مع معلومات مستخرجة وأسئلة وإجابات مرجعية. راجعيه قبل الطباعة.',100);
+}
+
 $('make').addEventListener('click',generate);$('print').addEventListener('click',()=>printOnly('prep'));$('save').addEventListener('click',()=>{try{localStorage.setItem('murshidDraft',JSON.stringify({fields:['teacher','school','grade','subject','unit','lessonNumber','lesson','date','duration','lessonType','strategy','source','focus'].reduce((o,id)=>(o[id]=$(id).value,o),{}),html:$('prepOutput').innerHTML,explain:$('explainOutput').innerHTML}));setStatus('تم حفظ البيانات والتحضير على هذا الجهاز في المتصفح.',100)}catch(e){setStatus('تعذر الحفظ على الجهاز. استخدمي الطباعة لحفظ PDF.',0)}});$('restore').addEventListener('click',()=>{try{const d=JSON.parse(localStorage.getItem('murshidDraft'));if(!d)throw Error();Object.entries(d.fields).forEach(([id,v])=>$(id).value=v);$('prepOutput').innerHTML=d.html||'';$('explainOutput').innerHTML=d.explain||$('explainOutput').innerHTML;setStatus('تم استرجاع التحضير المحفوظ.',100)}catch(e){setStatus('لا يوجد تحضير محفوظ على هذا الجهاز.',0)}});$('clear').addEventListener('click',()=>{if(!confirm('هل تريدين مسح البيانات الحالية؟'))return;['teacher','school','grade','subject','unit','lessonNumber','lesson','date','duration','lessonType','strategy','source','focus'].forEach(id=>$(id).value='');$('book').value='';$('prepOutput').innerHTML='<h3>نموذج تحضير الدرس</h3><p class="muted">ارفعي كتابًا أو أدخلي نص الدرس.</p>';$('explainOutput').innerHTML='<h3>سيناريو شرح الدرس</h3><p class="muted">أدخلي نص الدرس ثم أنشئي الشرح.</p>';setStatus('تم مسح البيانات.',0)});
 </script><script>
 let installPromptEvent=null;
@@ -178,23 +240,24 @@ if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.se
 </script><script>
 function printOnly(which){document.body.classList.remove('print-prep','print-explain');document.body.classList.add(which==='prep'?'print-prep':'print-explain');window.addEventListener('afterprint',()=>document.body.classList.remove('print-prep','print-explain'),{once:true});window.print();setTimeout(()=>document.body.classList.remove('print-prep','print-explain'),1500)}
 function generateExplanation(){
- const source=$('source').value.trim();
- if(!source){setStatus('أضيفي نص الدرس أو ارفعي الكتاب أولًا.',0);return}
- const title=val('lesson','موضوع الدرس'),grade=val('grade','الصف'),subject=val('subject','المادة'),unit=val('unit',''),focus=$('focus').value.trim();
- const selected=focus?focus+'\\n\\n'+source:source;
- const chunks=selected.split(/\\n+|(?<=[.!؟?])\\s+/).map(s=>s.trim()).filter(s=>s.length>12).slice(0,14);
- let h='<h3 style="text-align:center">دليل شرح درس: '+esc(title)+'</h3><p><b>المادة:</b> '+esc(subject)+'　<b>الصف:</b> '+esc(grade)+'　<b>الوحدة:</b> '+esc(unit)+'</p>';
- h+='<div class="item"><h3>١. افتتاح مشوّق</h3><p><b>قولي للتلاميذ:</b> «صباح الخير يا أبطال! قبل ما نبدأ، خلونا نفكر في سؤال مرتبط بموضوعنا اليوم: '+esc(title)+'… شنو بتتوقعوا نتعلم؟»</p><p>امنحيهم وقتًا للتفكير، واستمعي لإجاباتهم، ثم اربطيها بعنوان الدرس.</p></div>';
- h+='<div class="item"><h3>٢. هدف الدرس بلغة بسيطة</h3><p>«في نهاية درسنا اليوم، عايزين نفهم '+esc(title)+'، ونشرح الفكرة بكلامنا، ونستخدمها في مثال مناسب.»</p></div>';
- h+='<div class="item"><h3>٣. الشرح خطوة خطوة من الكتاب</h3><p>قسّمي النص إلى أفكار، واشرحي كل فكرة ثم تحققي من الفهم.</p><ol>';
- if(chunks.length){chunks.forEach((s,i)=>{h+='<li style="margin:12px 0"><b>الفكرة '+(i+1)+':</b><p>'+esc(s)+'</p><p><b>اشرحي:</b> فسّري الكلمات الصعبة، ثم أعيدي المعنى بلغة بسيطة مناسبة للصف.</p><p><b>مثال:</b> استخدمي مثال الكتاب إن وجد، أو مثالًا واقعيًا صحيحًا مرتبطًا بالفكرة.</p><p><b>اسألي:</b> «من يقدر يعيد الفكرة بطريقته؟» أو «شنو لاحظتوا؟»</p><p><b>انتقال:</b> «ممتاز، بعد ما فهمنا النقطة دي، ننتقل للنقطة التالية ونربطها بما سبق.»</p></li>'})}else h+='<li>حددي الفكرة الرئيسة، ثم اشرحيها بمثال وسؤال قصير.</li>';
- h+='</ol></div><div class="item"><h3>٤. لحظة اكتشاف</h3><p>اختاري مثالًا من الدرس وتوقفي قبل إظهار الإجابة. اسألي: «تتوقعوا النتيجة شنو؟ وليه؟» ثم ناقشي التوقعات واكشفي الحل بالتدريج.</p></div>';
- h+='<div class="item"><h3>٥. حوار أثناء الشرح</h3><p><b>المعلمة:</b> «شنو الفكرة الأساسية؟»</p><p><b>التلاميذ:</b> يجيبون بألفاظهم.</p><p><b>المعلمة:</b> «من يضيف مثالًا أو يوضح السبب؟»</p><p><b>عند التصحيح:</b> «إجابتك فيها جزء صحيح، خلونا نراجع النقطة دي معًا.»</p></div>';
- h+='<div class="item"><h3>٦. مراجعة ممتعة</h3><ul><li>سؤال سريع عن أهم فكرة.</li><li>صح أم خطأ مع طلب التبرير.</li><li>تحدي دقيقة: اشرحي الفكرة لزميلتك.</li></ul></div>';
- h+='<div class="item"><h3>٧. خاتمة تربط الدرس بالحياة</h3><p>اطلبي من تلميذ تلخيص ما تعلمه، ثم اربطيه بموقف يومي مناسب.</p><p><b>ختام:</b> «أهم شيء اليوم ليس حفظ الكلام فقط، بل فهم الفكرة والقدرة على استخدامها.»</p></div>';
- h+='<div class="item"><h3>نصائح لشرح ممتع</h3><ul><li>غيّري نبرة الصوت عند السؤال وكشف الفكرة.</li><li>استخدمي السبورة لترتيب الأفكار أو رسمها.</li><li>امنحي التلاميذ وقتًا للإجابة.</li><li>اختاري أمثلة دقيقة علميًا ومناسبة لعمر الصف.</li><li>راجعي النص المستخرج؛ قد يخطئ OCR في بعض الكلمات.</li></ul></div><div class="item"><h3>النص المصدر من الكتاب</h3><div style="white-space:pre-line">'+esc(selected)+'</div></div>';
- const signals=extractBookSignals(selected);h+=signalPanel(signals);$('explainOutput').innerHTML=h;setStatus('تم إنشاء الشرح وإضافة أمثلة وأسئلة وتعريفات رصدها القارئ من النص. راجعيها قبل التدريس.',100);
+ const material=lessonMaterial(),source=material.text;
+ if(!source){setStatus('ارفعي الكتاب أو أضيفي نص الدرس أولًا.',0);return}
+ const title=val('lesson','موضوع الدرس'),grade=val('grade','الصف'),subject=val('subject','المادة'),unit=val('unit',''),sentences=lessonSentences(source),signals=extractBookSignals(source);
+ let h='<h3 style="text-align:center">سيناريو شرح درس: '+esc(title)+'</h3><p><b>المادة:</b> '+esc(subject)+'　<b>الصف:</b> '+esc(grade)+'　<b>الوحدة:</b> '+esc(unit)+'</p><div class="item"><h3>كيف أستخدم هذا الشرح؟</h3><p>'+esc(material.mode)+'. اقرئي النص وتحققي من دقة استخراج الكلمات، ثم استخدمي الخطوات التالية أثناء الحصة.</p></div>';
+ h+='<div class="item"><h3>١. افتتاح الدرس</h3><p><b>قولي:</b> «اليوم عندنا درس بعنوان '+esc(title)+'. قبل ما نبدأ، من عنده فكرة عن الموضوع؟»</p><p>استمعي لإجابتين أو ثلاث، ثم اربطيها بهدف الدرس.</p></div>';
+ h+='<div class="item"><h3>٢. الشرح خطوة بخطوة من نص الكتاب</h3><ol>';
+ sentences.slice(0,18).forEach((s,i)=>{
+  h+='<li style="margin:14px 0"><b>الفكرة '+(i+1)+'</b><p><b>النص:</b> '+esc(s)+'</p><p><b>طريقة الشرح:</b> اقرئي العبارة بوضوح، اشرحي المصطلحات الواردة فيها، ثم أعيدي صياغة معناها بكلمات أبسط دون تغيير المعلومة.</p><p><b>سؤال تحقق:</b> «من يشرح لينا العبارة دي بطريقته؟»</p><p><b>تثبيت:</b> اطلبي مثالًا من الكتاب أو تطبيقًا مرتبطًا مباشرة بالمعلومة.</p></li>';
+ });
+ if(!sentences.length)h+='<li>النص المستخرج غير كافٍ. أعدي قراءة صفحات الدرس أو الصقي النص الصحيح.</li>';
+ h+='</ol></div><div class="item"><h3>٣. حوار جاهز أثناء الشرح</h3><p><b>المعلمة:</b> ما المعلومة الجديدة التي فهمناها؟</p><p><b>المتعلم:</b> يجيب اعتمادًا على النص.</p><p><b>المعلمة:</b> أين وردت هذه المعلومة؟ هل يستطيع أحد توضيحها بمثال من الكتاب؟</p><p><b>عند إجابة غير دقيقة:</b> «خلونا نرجع للعبارة ونقرأها مع بعض، ونحدد الجزء الصحيح ثم نكمل.»</p></div>';
+ h+='<div class="item"><h3>٤. أسئلة مراجعة مع إجاباتها من النص</h3>';
+ sentences.slice(0,8).forEach((s,i)=>h+='<p><b>السؤال '+(i+1)+':</b> ما الذي يوضحه النص؟<br><b>الإجابة المرجعية:</b> '+esc(s)+'</p>');
+ h+='</div><div class="item"><h3>٥. نشاط تطبيقي</h3><p>قسّمي المتعلمين إلى مجموعات. كل مجموعة تختار فكرة من النص، وتكتبها بكلماتها، ثم تعرضها على الصف. راجعي أن المعنى العلمي أو الدراسي لم يتغير.</p></div><div class="item"><h3>٦. ختام الدرس</h3><p>اطلبي من ثلاثة متعلمين ذكر أهم ثلاث أفكار، ثم اسألي: «ما الجزء الذي يحتاج إلى توضيح إضافي؟» سجلي الإجابات لتحديد المراجعة التالية.</p></div>';
+ h+='<div class="item"><h3>مقتطفات مرصودة من الكتاب</h3>'+signalPanel(signals)+'</div><div class="item"><h3>النص الذي بُني عليه الشرح</h3><div style="white-space:pre-line">'+esc(source)+'</div></div>';
+ $('explainOutput').innerHTML=h;setStatus('تم إنشاء سيناريو شرح مرتبط بنص الدرس، مع أسئلة مرجعية. هذا توليد منظّم من النص وليس صياغة نموذج لغوي خارجي؛ راجعي صحة النص والمعلومات.',100);
 }
+
 function extractBookSignals(text){
  const lines=text.split(/\r?\n/).map(s=>s.replace(/\s+/g,' ').trim()).filter(Boolean);
  const examples=[],questions=[],definitions=[],headings=[];
