@@ -51,7 +51,49 @@ const $=id=>document.getElementById(id);
 const setStatus=(s,p)=>{$('status').textContent=s;$('bar').style.width=Math.max(0,Math.min(100,p||0))+'%'};
 const loadScript=src=>new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=src;s.onload=resolve;s.onerror=()=>reject(new Error('تعذر تحميل مكتبة القراءة. تأكدي من اتصال الإنترنت ثم أعيدي المحاولة.'));document.head.appendChild(s)});
 $('book').addEventListener('change',async()=>{const file=$('book').files[0];if(!file)return; $('source').value='';setStatus('تم اختيار '+file.name+'\nجارٍ قراءة الملف…',5);try{let text='';if(file.type==='application/pdf'||file.name.toLowerCase().endsWith('.pdf'))text=await readPdf(file);else if(file.type.startsWith('image/'))text=await readImage(file);else throw new Error('اختاري ملف PDF أو صورة.');$('source').value=text.trim();setStatus(text.trim()?'اكتملت قراءة الكتاب. جارٍ تجهيز التحضير والشرح تلقائيًا…':'لم أستطع استخراج نص واضح. يمكنك لصق النص يدويًا في المربع.',100);if(text.trim())autoPrepareFromBook(file,text.trim())}catch(e){setStatus('تعذرت قراءة الملف: '+e.message,0)}});
-async function readPdf(file){if(!window.pdfjsLib)await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';const data=new Uint8Array(await file.arrayBuffer()),pdf=await pdfjsLib.getDocument({data}).promise;let all='',ocrPages=[];const pageText=$('pages')?$('pages').value.trim():'';let startPage=1,endPage=pdf.numPages;if(pageText){const normalized=pageText.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d));const parts=normalized.split('-').map(x=>parseInt(x.trim(),10));if(parts.some(x=>!Number.isFinite(x))||parts.length>2||parts[0]<1||parts[0]>pdf.numPages||(parts[1]&&(parts[1]<parts[0]||parts[1]>pdf.numPages)))throw new Error('رقم الصفحة أو نطاق الصفحات غير صحيح. عدد صفحات الملف: '+pdf.numPages);startPage=parts[0];endPage=parts[1]||parts[0]}for(let n=startPage;n<=endPage;n++){setStatus('قراءة صفحة '+n+' من '+pdf.numPages+'…',Math.round(n/pdf.numPages*55));const page=await pdf.getPage(n),content=await page.getTextContent();const line=content.items.map(x=>x.str).join(' ');if(line.trim().length>25)all+='\n\n[صفحة '+n+']\n'+line;else ocrPages.push({page,n})}if(ocrPages.length){if(!window.Tesseract)await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js');const worker=await Tesseract.createWorker('ara+eng',1,{logger:m=>{if(m.status==='recognizing text')setStatus('قراءة صفحات مصورة… '+Math.round((m.progress||0)*100)+'%',60+Math.round((m.progress||0)*35))}});try{for(const item of ocrPages){setStatus('استخراج النص من الصفحة المصورة '+item.n+'…',70);const vp=item.page.getViewport({scale:1.6}),canvas=document.createElement('canvas');canvas.width=vp.width;canvas.height=vp.height;await item.page.render({canvasContext:canvas.getContext('2d'),viewport:vp}).promise;const result=await worker.recognize(canvas);all+='\n\n[صفحة '+item.n+' - OCR]\n'+result.data.text;canvas.width=canvas.height=1}}finally{await worker.terminate()}}return all}
+async function readPdf(file){
+ if(!window.pdfjsLib)await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');
+ pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+ const data=new Uint8Array(await file.arrayBuffer()),pdf=await pdfjsLib.getDocument({data,disableAutoFetch:true,disableStream:false}).promise;
+ let all='',ocrPages=[];
+ const pageText=$('pages')?$('pages').value.trim():'';
+ let startPage=1,endPage=pdf.numPages;
+ if(pageText){
+  const normalized=pageText.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
+  const parts=normalized.split('-').map(x=>parseInt(x.trim(),10));
+  if(parts.some(x=>!Number.isFinite(x))||parts.length>2||parts[0]<1||parts[0]>pdf.numPages||(parts[1]&&(parts[1]<parts[0]||parts[1]>pdf.numPages)))throw new Error('رقم الصفحة أو نطاق الصفحات غير صحيح. عدد صفحات الملف: '+pdf.numPages);
+  startPage=parts[0];endPage=parts[1]||parts[0]
+ }
+ const total=endPage-startPage+1,results=new Array(total),batchSize=8;
+ setStatus('الكتاب '+pdf.numPages+' صفحة. استخراج النص بسرعة على دفعات…',10);
+ for(let offset=0;offset<total;offset+=batchSize){
+  const nums=Array.from({length:Math.min(batchSize,total-offset)},(_,i)=>startPage+offset+i);
+  const batch=await Promise.all(nums.map(async n=>{
+   const page=await pdf.getPage(n),content=await page.getTextContent({disableCombineTextItems:false});
+   const line=content.items.map(x=>x.str).join(' ').trim();
+   return {n,page,line}
+  }));
+  batch.forEach(item=>{const idx=item.n-startPage;if(item.line.length>25)results[idx]='[صفحة '+item.n+']\\n'+item.line;else ocrPages.push(item)});
+  const done=Math.min(offset+batchSize,total);
+  setStatus('استخراج نص الصفحات '+done+' من '+total+'…',10+Math.round(done/total*48));
+ }
+ all=results.filter(Boolean).join('\\n\\n');
+ if(ocrPages.length){
+  setStatus('يوجد '+ocrPages.length+' صفحة مصوّرة؛ قراءة الصور أبطأ من النص العادي…',60);
+  if(!window.Tesseract)await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js');
+  const worker=await Tesseract.createWorker('ara+eng',1,{logger:m=>{if(m.status==='recognizing text')setStatus('قراءة صفحة مصوّرة… '+Math.round((m.progress||0)*100)+'%',60+Math.round((m.progress||0)*35))}});
+  try{
+   for(let i=0;i<ocrPages.length;i++){
+    const item=ocrPages[i];setStatus('قراءة الصورة '+(i+1)+' من '+ocrPages.length+' (صفحة '+item.n+')…',60+Math.round(i/ocrPages.length*35));
+    const vp=item.page.getViewport({scale:1.25}),canvas=document.createElement('canvas');canvas.width=Math.ceil(vp.width);canvas.height=Math.ceil(vp.height);
+    await item.page.render({canvasContext:canvas.getContext('2d'),viewport:vp}).promise;
+    const result=await worker.recognize(canvas);results[item.n-startPage]='[صفحة '+item.n+' - OCR]\\n'+result.data.text;canvas.width=canvas.height=1;
+   }
+  }finally{await worker.terminate()}
+  all=results.filter(Boolean).join('\\n\\n');
+ }
+ return all
+}
 async function readImage(file){if(!window.Tesseract)await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js');setStatus('تحميل قارئ الصور…',20);const worker=await Tesseract.createWorker('ara+eng',1,{logger:m=>{if(m.status==='recognizing text')setStatus('قراءة الصورة… '+Math.round((m.progress||0)*100)+'%',20+Math.round((m.progress||0)*75))}});try{const result=await worker.recognize(file);return result.data.text}finally{await worker.terminate()}}
 function val(id,f='........................'){return $(id).value.trim()||f}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
