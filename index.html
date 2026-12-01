@@ -195,9 +195,6 @@ function generateExplanation(){
  h+='<div class="item"><h3>نصائح لشرح ممتع</h3><ul><li>غيّري نبرة الصوت عند السؤال وكشف الفكرة.</li><li>استخدمي السبورة لترتيب الأفكار أو رسمها.</li><li>امنحي التلاميذ وقتًا للإجابة.</li><li>اختاري أمثلة دقيقة علميًا ومناسبة لعمر الصف.</li><li>راجعي النص المستخرج؛ قد يخطئ OCR في بعض الكلمات.</li></ul></div><div class="item"><h3>النص المصدر من الكتاب</h3><div style="white-space:pre-line">'+esc(selected)+'</div></div>';
  const signals=extractBookSignals(selected);h+=signalPanel(signals);$('explainOutput').innerHTML=h;setStatus('تم إنشاء الشرح وإضافة أمثلة وأسئلة وتعريفات رصدها القارئ من النص. راجعيها قبل التدريس.',100);
 }
-function downloadHtmlResult(target,filename,title){
- const content=$(target).innerHTML;if(!content.trim()){setStatus('أنشئي القسم المطلوب أولًا.',0);return}
- const doc='<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>'+title+'</title><style>body{font-family:Tahoma,Arial,sans-serif;max-width:900px;margin:24px auto;padding:18px;line-height:1.9;color:#17243a}h3{color:#17345b;border-bottom:2px solid #e8b64b;padding-bottom:6px}.item{border:1px solid #ddd;border-radius:10px;padding:12px;margin:10px 0}</style><body>'+content+'<script>
 function extractBookSignals(text){
  const lines=text.split(/\r?\n/).map(s=>s.replace(/\s+/g,' ').trim()).filter(Boolean);
  const examples=[],questions=[],definitions=[],headings=[];
@@ -242,6 +239,10 @@ function autoPrepareFromBook(file,bookText){
   $('prepCard').scrollIntoView({behavior:'smooth',block:'start'});
  }catch(e){setStatus('تم استخراج نص الكتاب، لكن تعذر إنشاء المخرجات تلقائيًا: '+e.message+' يمكنك الضغط على زري إنشاء التحضير والشرح.',100)}
 }
+
+function downloadHtmlResult(target,filename,title){
+ const content=$(target).innerHTML;if(!content.trim()){setStatus('أنشئي القسم المطلوب أولًا.',0);return}
+ const doc='<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>'+title+'</title><style>body{font-family:Tahoma,Arial,sans-serif;max-width:900px;margin:24px auto;padding:18px;line-height:1.9;color:#17243a}h3{color:#17345b;border-bottom:2px solid #e8b64b;padding-bottom:6px}.item{border:1px solid #ddd;border-radius:10px;padding:12px;margin:10px 0}</style><body>'+content+'<script>
 </script></body></html>';
  const blob=new Blob([doc],{type:'text/html;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
 }
