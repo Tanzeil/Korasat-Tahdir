@@ -44,7 +44,7 @@ input,select,textarea{width:100%;border:1px solid #d7dfeb;border-radius:11px;pad
 <section class="card result-card" id="prepCard"><h2>القسم الأول: تحضير الدرس</h2><p class="muted">هذا القسم خاص بدفتر التحضير. لا يتضمن سيناريو الشرح التفصيلي.</p><div id="prepOutput"><h3>نموذج تحضير الدرس</h3><p class="muted">اضغطي «إنشاء التحضير فقط».</p></div></section>
 <section class="card entry" id="explanationControls"><h2>شرح الدرس</h2><p class="muted">سيظهر هنا الشرح التفصيلي تلقائيًا بعد قراءة الكتاب.</p></section>
 <section class="card result-card" id="explainCard"><h2>الشرح التفصيلي للمعلم</h2><div id="explainOutput"><h3>سيناريو شرح الدرس</h3><p class="muted">اضغطي «إنشاء الشرح فقط» لعرضه هنا.</p></div></section>
-<section class="card no-print"><h2>وضع المعلم الذكي</h2><p>عند تشغيل التطبيق على استضافة Cloudflare Pages وربط Workers AI باسم AI، يعمل نموذج لغوي كمعلم: يفهم نص الدرس ويكتب التحضير وسيناريو الشرح والأمثلة والأسئلة. إذا لم يتصل خادم الذكاء الاصطناعي، يعرض التطبيق التوليد المحلي المساعد بدلًا منه. يلزم نشر المشروع على Cloudflare Pages وتفعيل ربط AI مرة واحدة؛ صفحة GitHub Pages وحدها لا تشغّل هذا الخادم.</p><p>راجعي النص المستخرج والمعلومات العلمية قبل اعتماد التحضير أو تدريسه. خدمة النموذج لها حصة مجانية يومية محدودة وقد تتوقف مؤقتًا عند نفادها.</p><p><a href="https://github.com/Tanzeil/Murshid-Almoalem-AI/blob/main/CLOUDFLARE_AI_SETUP.md">خطوات تفعيل وضع المعلم الذكي</a></p></section>
+<section class="card no-print"><h2>وضع المعلم الذكي</h2><p>يستخدم التطبيق نموذج ذكاء اصطناعي محليًا داخل متصفح الهاتف، دون ربط Cloudflare أو مفتاح API. في أول تشغيل يحتاج تنزيل النموذج (قد يكون حجمه مئات الميغابايت) وتهيئته مع اتصال الإنترنت؛ بعد ذلك يحتفظ المتصفح به ويشغّله على الجهاز. يتطلب متصفحًا يدعم WebGPU وذاكرة كافية، وقد لا يعمل على بعض الهواتف.</p><p>راجعي النص المستخرج والمعلومات العلمية قبل اعتماد التحضير أو تدريسه. النموذج المحلي صغير وقد تكون جودة الشرح أو سرعة التوليد محدودة مقارنة بالنماذج الكبيرة.</p></section>
 </main>
 <script>
 const $=id=>document.getElementById(id);
@@ -126,7 +126,46 @@ function buildLessonQuestion(sentence,index){
  return {q:'ما الفكرة أو المعلومة التي يوضحها النص التالي؟ «'+clean.slice(0,240)+'»',a:clean};
 }
 
-let teacherAiCacheKey='',teacherAiCachePromise=null;
+let teacherAiCacheKey='',teacherAiCachePromise=null,localTeacherEnginePromise=null;
+const LOCAL_TEACHER_MODEL='Qwen2.5-0.5B-Instruct-q4f16_1-MLC';
+async function getLocalTeacherEngine(){
+ if(!('gpu' in navigator))throw new Error('هذا المتصفح لا يدعم تشغيل نموذج الذكاء الاصطناعي محليًا. افتحي التطبيق في أحدث إصدار من Chrome. إذا لم يظهر دعم WebGPU على هاتفك فلن يعمل النموذج المحلي.');
+ if(!localTeacherEnginePromise){
+  localTeacherEnginePromise=(async()=>{
+   setStatus('جارٍ تحميل مشغّل المعلم المحلي…',8);
+   const webllm=await import('https://esm.run/@mlc-ai/web-llm@0.2.89');
+   setStatus('جارٍ تنزيل نموذج المعلم المحلي وتهيئته لأول مرة. اتركي الصفحة مفتوحة واتصلي بالإنترنت…',12);
+   return await webllm.CreateMLCEngine(LOCAL_TEACHER_MODEL,{initProgressCallback:report=>{
+    const p=Math.max(0,Math.min(1,Number(report.progress)||0));
+    setStatus('تهيئة نموذج المعلم على الهاتف: '+(report.text||'جارٍ التحميل')+' ('+Math.round(p*100)+'%)',12+Math.round(p*38));
+   }});
+  })().catch(err=>{localTeacherEnginePromise=null;throw err});
+ }
+ return localTeacherEnginePromise;
+}
+function parseLocalTeacherJson(raw){
+ const text=String(raw||'').replace(/^﻿/,'').trim();
+ try{return JSON.parse(text)}catch(e){}
+ const match=text.match(/\{[\s\S]*\}/);
+ if(match){try{return JSON.parse(match[0])}catch(e){}}
+ throw new Error('النموذج لم يرجع التحضير والشرح بتنسيق واضح. اضغطي «حضّر الدرس واشرحه» مرة أخرى.');
+}
+async function requestTeacherAI(){
+ const material=lessonMaterial(),source=material.text;if(!source)return null;
+ const data={text:source.slice(0,5200),title:val('lesson',''),subject:val('subject',''),grade:val('grade',''),unit:val('unit',''),lessonNumber:val('lessonNumber',''),duration:val('duration','٤٥ دقيقة'),lessonType:val('lessonType',''),strategy:val('strategy',''),focus:val('focus',''),materialMode:material.mode};
+ const key=JSON.stringify(data);
+ if(key!==teacherAiCacheKey){teacherAiCacheKey=key;teacherAiCachePromise=(async()=>{
+  const engine=await getLocalTeacherEngine();
+  setStatus('المعلم المحلي يفهم نص الدرس ويكتب التحضير وسيناريو الشرح…',52);
+  const prompt='أنت معلم خبير في المنهج المدرسي. اكتب باللغة العربية الفصحى المبسطة مع أسلوب شرح سوداني لطيف عند الحوار. اعتمد على النص المرفق فقط في المعلومات العلمية، ولا تخترع حقائق أو أمثلة علمية غير مؤكدة. إذا كان النص ناقصًا أو به أخطاء OCR فاذكر ذلك داخل الناتج. أنشئ تحضيرًا عمليًا قابلًا للنسخ في دفتر التحضير، ثم سيناريو شرح متدرج يتضمن تمهيدًا، شرحًا واضحًا للأفكار، أمثلة مرتبطة بالنص، حوار مع الطلاب، أسئلة متنوعة مع إجابات، نشاطًا وتقويمًا وواجبًا. اجعل الناتج مختصرًا بما يكفي ليعمل على نموذج محلي صغير، لكن مفيدًا للمعلم. أرجع JSON صالحًا فقط بمفتاحين نصيين: prep و explanation.\nبيانات الدرس: '+JSON.stringify({العنوان:data.title,المادة:data.subject,الصف:data.grade,الوحدة:data.unit,رقم_الدرس:data.lessonNumber,زمن_الحصة:data.duration,نوع_الدرس:data.lessonType,الاستراتيجية:data.strategy,الجزء_المحدد:data.focus})+'\nنص الكتاب المستخرج:\n'+data.text;
+  const response=await engine.chat.completions.create({messages:[{role:'system',content:'أنت معلم مدرسي خبير. أجب بالعربية وكن دقيقًا ومفيدًا.'},{role:'user',content:prompt}],temperature:0.45,max_tokens:1250});
+  const raw=response&&response.choices&&response.choices[0]&&response.choices[0].message&&response.choices[0].message.content;
+  const result=parseLocalTeacherJson(raw);
+  if(!result.prep||!result.explanation)throw new Error('النموذج المحلي لم ينتج التحضير والشرح معًا.');
+  return result;
+ })().catch(err=>{teacherAiCachePromise=null;throw err})}
+ return teacherAiCachePromise;
+}
 function aiMarkdownToHtml(input){
  const lines=esc(String(input||'')).split(/\r?\n/);let out='',list='';
  const closeList=()=>{if(list){out+='</'+list+'>';list=''}};
@@ -141,22 +180,6 @@ function aiMarkdownToHtml(input){
  }
  closeList();return out.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/\`([^\`]+)\`/g,'<code>$1</code>');
 }
-async function requestTeacherAI(){
- const material=lessonMaterial(),source=material.text;if(!source)return null;
- const data={text:source.slice(0,22000),title:val('lesson',''),subject:val('subject',''),grade:val('grade',''),unit:val('unit',''),lessonNumber:val('lessonNumber',''),duration:val('duration','٤٥ دقيقة'),lessonType:val('lessonType',''),strategy:val('strategy',''),focus:val('focus',''),teacher:val('teacher',''),school:val('school',''),materialMode:material.mode};
- const key=JSON.stringify(data);
- if(key!==teacherAiCacheKey){teacherAiCacheKey=key;teacherAiCachePromise=(async()=>{
-  setStatus('المعلم الذكي يقرأ محتوى الدرس ويجهز التحضير والشرح…',55);
-  const response=await fetch(new URL('api/teacher',window.location.href),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
-  if(response.status===404||response.status===405)return null;
-  const result=await response.json().catch(()=>({}));
-  if(!response.ok)throw new Error(result.error||'تعذر الاتصال بخدمة المعلم الذكي.');
-  if(!result.prep||!result.explanation)throw new Error('وصل رد غير مكتمل من خدمة المعلم الذكي.');
-  return result;
- })().catch(err=>{teacherAiCachePromise=null;throw err})}
- return teacherAiCachePromise;
-}
-
 async function generate(){
  const material=lessonMaterial(),source=material.text;
  if(!source){setStatus('ارفعي الكتاب أو أضيفي نص الدرس أولًا.',0);return}
@@ -164,7 +187,7 @@ async function generate(){
  try{
   const ai=await requestTeacherAI();
   if(ai&&ai.prep){$('prepOutput').innerHTML='<h3 style="text-align:center">تحضير الدرس — إعداد المعلم الذكي</h3>'+aiMarkdownToHtml(ai.prep);setStatus('أعدّ المعلم الذكي التحضير من نص الكتاب. راجعيه قبل اعتماده.',100);return}
- }catch(err){setStatus('تعذر تشغيل المعلم الذكي عبر الخادم: '+err.message+' سيتم عرض التحضير المحلي المتاح.',35)}
+ }catch(err){setStatus('تعذر تشغيل نموذج المعلم المحلي: '+err.message+' سيتم عرض التحضير المساعد.',35)}
 
  const title=val('lesson','الدرس'),focus=$('focus').value.trim(),sentences=lessonSentences(source),signals=extractBookSignals(source);
  const meta=[['المعلم/المعلمة',val('teacher')],['المدرسة',val('school')],['الصف',val('grade')],['المادة',val('subject')],['الوحدة',val('unit')],['رقم الدرس',val('lessonNumber','غير محدد')],['عنوان الدرس',title],['التاريخ',val('date')],['زمن الحصة',val('duration','٤٥ دقيقة')],['نوع الدرس',val('lessonType')],['استراتيجية التدريس',val('strategy')]];
@@ -284,7 +307,7 @@ $('makeAll').addEventListener('click',async()=>{const source=$('source').value.t
  try{
   const ai=await requestTeacherAI();
   if(ai&&ai.explanation){$('explainOutput').innerHTML='<h3 style="text-align:center">شرح الدرس — المعلم الذكي</h3>'+aiMarkdownToHtml(ai.explanation);setStatus('أعدّ المعلم الذكي سيناريو التدريس من نص الكتاب. راجعيه قبل الحصة.',100);return}
- }catch(err){setStatus('خدمة المعلم الذكي غير متصلة: '+err.message+' سيتم عرض الشرح المحلي المتاح.',35)}
+ }catch(err){setStatus('تعذر تشغيل نموذج المعلم المحلي: '+err.message+' سيتم عرض الشرح المساعد.',35)}
 
  const title=val('lesson','موضوع الدرس'),grade=val('grade','الصف'),subject=val('subject','المادة'),unit=val('unit',''),sentences=lessonSentences(source),signals=extractBookSignals(source);
  let h='<h3 style="text-align:center">سيناريو شرح درس: '+esc(title)+'</h3><p><b>المادة:</b> '+esc(subject)+'　<b>الصف:</b> '+esc(grade)+'　<b>الوحدة:</b> '+esc(unit)+'</p><div class="item"><h3>كيف أستخدم هذا الشرح؟</h3><p>'+esc(material.mode)+'. اقرئي النص وتحققي من دقة استخراج الكلمات، ثم استخدمي الخطوات التالية أثناء الحصة.</p></div>';
