@@ -199,16 +199,16 @@ function downloadHtmlResult(target,filename,title){
  const content=$(target).innerHTML;if(!content.trim()){setStatus('أنشئي القسم المطلوب أولًا.',0);return}
  const doc='<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>'+title+'</title><style>body{font-family:Tahoma,Arial,sans-serif;max-width:900px;margin:24px auto;padding:18px;line-height:1.9;color:#17243a}h3{color:#17345b;border-bottom:2px solid #e8b64b;padding-bottom:6px}.item{border:1px solid #ddd;border-radius:10px;padding:12px;margin:10px 0}</style><body>'+content+'<script>
 function extractBookSignals(text){
- const lines=text.split(/\\r?\\n/).map(s=>s.replace(/\\s+/g,' ').trim()).filter(Boolean);
+ const lines=text.split(/\r?\n/).map(s=>s.replace(/\s+/g,' ').trim()).filter(Boolean);
  const examples=[],questions=[],definitions=[],headings=[];
  const seen=new Set();
  const add=(arr,line)=>{if(line.length>8&&!seen.has(line)){seen.add(line);arr.push(line)}};
  for(let i=0;i<lines.length;i++){
   const line=lines[i];
-  if(/^(?:مثال|أمثلة|مثال محلول|تدريب|تمرين|نشاط)\\s*[:：\\-]?/u.test(line)||/(?:مثال محلول|مثال توضيحي)/u.test(line))add(examples,line);
-  if(/[؟?]$/.test(line)||/^(?:سؤال|أسئلة|تدريبات|أجب|علل|اختر|أكمل|ضع علامة|صح أم خطأ)\\b/u.test(line))add(questions,line);
-  if(/^(?:تعريف|المقصود ب|يعرف بأنه|تعرف على|هو عبارة عن)\\s*[:：\\-]?/u.test(line))add(definitions,line);
-  if(/^(?:الوحدة|الدرس|الفصل|الموضوع)\\s*(?:رقم\\s*)?[٠-٩0-9]*\\s*[:：\\-]?\\s*[^،؛]{2,80}$/u.test(line))add(headings,line);
+  if(/^(?:مثال|أمثلة|مثال محلول|تدريب|تمرين|نشاط)\s*[:：\-]?/u.test(line)||/(?:مثال محلول|مثال توضيحي)/u.test(line))add(examples,line);
+  if(/[؟?]$/.test(line)||/^(?:سؤال|أسئلة|تدريبات|أجب|علل|اختر|أكمل|ضع علامة|صح أم خطأ)\b/u.test(line))add(questions,line);
+  if(/^(?:تعريف|المقصود ب|يعرف بأنه|تعرف على|هو عبارة عن)\s*[:：\-]?/u.test(line))add(definitions,line);
+  if(/^(?:الوحدة|الدرس|الفصل|الموضوع)\s*(?:رقم\s*)?[٠-٩0-9]*\s*[:：\-]?\s*[^،؛]{2,80}$/u.test(line))add(headings,line);
  }
  return {examples:examples.slice(0,20),questions:questions.slice(0,25),definitions:definitions.slice(0,15),headings:headings.slice(0,30)};
 }
