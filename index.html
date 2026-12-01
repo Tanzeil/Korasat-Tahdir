@@ -125,9 +125,47 @@ function buildLessonQuestion(sentence,index){
  if(clean.length<12)return null;
  return {q:'ما الفكرة أو المعلومة التي يوضحها النص التالي؟ «'+clean.slice(0,240)+'»',a:clean};
 }
-function generate(){
+
+let teacherAiCacheKey='',teacherAiCachePromise=null;
+function aiMarkdownToHtml(input){
+ const lines=esc(String(input||'')).split(/\r?\n/);let out='',list='';
+ const closeList=()=>{if(list){out+='</'+list+'>';list=''}};
+ for(const raw of lines){
+  const line=raw.trim();if(!line){closeList();continue}let m;
+  if((m=line.match(/^###\s+(.+)$/))){closeList();out+='<h4>'+m[1]+'</h4>';continue}
+  if((m=line.match(/^##\s+(.+)$/))){closeList();out+='<h3>'+m[1]+'</h3>';continue}
+  if((m=line.match(/^#\s+(.+)$/))){closeList();out+='<h3>'+m[1]+'</h3>';continue}
+  if((m=line.match(/^[-*]\s+(.+)$/))){if(list!=='ul'){closeList();out+='<ul>';list='ul'}out+='<li>'+m[1]+'</li>';continue}
+  if((m=line.match(/^\d+[.)]\s+(.+)$/))){if(list!=='ol'){closeList();out+='<ol>';list='ol'}out+='<li>'+m[1]+'</li>';continue}
+  closeList();out+='<p>'+line+'</p>';
+ }
+ closeList();return out.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/\`([^\`]+)\`/g,'<code>$1</code>');
+}
+async function requestTeacherAI(){
+ const material=lessonMaterial(),source=material.text;if(!source)return null;
+ const data={text:source.slice(0,22000),title:val('lesson',''),subject:val('subject',''),grade:val('grade',''),unit:val('unit',''),lessonNumber:val('lessonNumber',''),duration:val('duration','٤٥ دقيقة'),lessonType:val('lessonType',''),strategy:val('strategy',''),focus:val('focus',''),teacher:val('teacher',''),school:val('school',''),materialMode:material.mode};
+ const key=JSON.stringify(data);
+ if(key!==teacherAiCacheKey){teacherAiCacheKey=key;teacherAiCachePromise=(async()=>{
+  setStatus('المعلم الذكي يقرأ محتوى الدرس ويجهز التحضير والشرح…',55);
+  const response=await fetch(new URL('api/teacher',window.location.href),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+  if(response.status===404||response.status===405)return null;
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(result.error||'تعذر الاتصال بخدمة المعلم الذكي.');
+  if(!result.prep||!result.explanation)throw new Error('وصل رد غير مكتمل من خدمة المعلم الذكي.');
+  return result;
+ })()}
+ return teacherAiCachePromise;
+}
+
+async function generate(){
  const material=lessonMaterial(),source=material.text;
  if(!source){setStatus('ارفعي الكتاب أو أضيفي نص الدرس أولًا.',0);return}
+
+ try{
+  const ai=await requestTeacherAI();
+  if(ai&&ai.prep){$('prepOutput').innerHTML='<h3 style="text-align:center">تحضير الدرس — إعداد المعلم الذكي</h3>'+aiMarkdownToHtml(ai.prep);setStatus('أعدّ المعلم الذكي التحضير من نص الكتاب. راجعيه قبل اعتماده.',100);return}
+ }catch(err){setStatus('تعذر تشغيل المعلم الذكي عبر الخادم: '+err.message+' سيتم عرض التحضير المحلي المتاح.',35)}
+
  const title=val('lesson','الدرس'),focus=$('focus').value.trim(),sentences=lessonSentences(source),signals=extractBookSignals(source);
  const meta=[['المعلم/المعلمة',val('teacher')],['المدرسة',val('school')],['الصف',val('grade')],['المادة',val('subject')],['الوحدة',val('unit')],['رقم الدرس',val('lessonNumber','غير محدد')],['عنوان الدرس',title],['التاريخ',val('date')],['زمن الحصة',val('duration','٤٥ دقيقة')],['نوع الدرس',val('lessonType')],['استراتيجية التدريس',val('strategy')]];
  let h='<h3 style="text-align:center">تحضير دفتر الدروس</h3><p style="text-align:center">تحضير مرتبط بالنص الذي تم استخراجه من الكتاب</p><div class="item"><table style="width:100%;border-collapse:collapse">';
@@ -239,9 +277,15 @@ if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.se
 })();
 </script><script>
 function printOnly(which){document.body.classList.remove('print-prep','print-explain');document.body.classList.add(which==='prep'?'print-prep':'print-explain');window.addEventListener('afterprint',()=>document.body.classList.remove('print-prep','print-explain'),{once:true});window.print();setTimeout(()=>document.body.classList.remove('print-prep','print-explain'),1500)}
-function generateExplanation(){
+async function generateExplanation(){
  const material=lessonMaterial(),source=material.text;
  if(!source){setStatus('ارفعي الكتاب أو أضيفي نص الدرس أولًا.',0);return}
+
+ try{
+  const ai=await requestTeacherAI();
+  if(ai&&ai.explanation){$('explainOutput').innerHTML='<h3 style="text-align:center">شرح الدرس — المعلم الذكي</h3>'+aiMarkdownToHtml(ai.explanation);setStatus('أعدّ المعلم الذكي سيناريو التدريس من نص الكتاب. راجعيه قبل الحصة.',100);return}
+ }catch(err){setStatus('خدمة المعلم الذكي غير متصلة: '+err.message+' سيتم عرض الشرح المحلي المتاح.',35)}
+
  const title=val('lesson','موضوع الدرس'),grade=val('grade','الصف'),subject=val('subject','المادة'),unit=val('unit',''),sentences=lessonSentences(source),signals=extractBookSignals(source);
  let h='<h3 style="text-align:center">سيناريو شرح درس: '+esc(title)+'</h3><p><b>المادة:</b> '+esc(subject)+'　<b>الصف:</b> '+esc(grade)+'　<b>الوحدة:</b> '+esc(unit)+'</p><div class="item"><h3>كيف أستخدم هذا الشرح؟</h3><p>'+esc(material.mode)+'. اقرئي النص وتحققي من دقة استخراج الكلمات، ثم استخدمي الخطوات التالية أثناء الحصة.</p></div>';
  h+='<div class="item"><h3>١. افتتاح الدرس</h3><p><b>قولي:</b> «اليوم عندنا درس بعنوان '+esc(title)+'. قبل ما نبدأ، من عنده فكرة عن الموضوع؟»</p><p>استمعي لإجابتين أو ثلاث، ثم اربطيها بهدف الدرس.</p></div>';
@@ -280,7 +324,7 @@ function signalPanel(signals){
  section('تعريفات رصدها القارئ',signals.definitions,'لم يتم التعرف على تعريف بصيغة مباشرة.')+
  section('عناوين دروس أو وحدات رصدها القارئ',signals.headings,'لم يتم التعرف على عناوين واضحة في النص المستخرج.');
 }
-function autoPrepareFromBook(file,bookText){
+async function autoPrepareFromBook(file,bookText){
  const cleanName=(file.name||'الدرس').replace(/\.(pdf|png|jpe?g|webp)$/i,'').replace(/[_-]+/g,' ').trim();
  const unitMatch=bookText.match(/(?:الوحدة|الوحده)\s*[:：\-]?\s*([^\n،؛]{2,70})/);
  const lessonMatch=bookText.match(/(?:الدرس|درس)\s*(?:رقم\s*)?([٠-٩0-9]+)?\s*[:：\-]?\s*([^\n]{2,90})/);
@@ -297,8 +341,8 @@ function autoPrepareFromBook(file,bookText){
  const stats=$('sourceStats');if(stats){const v=$('source').value;stats.textContent='عدد الكلمات: '+(v.trim()?v.trim().split(/\s+/).length:0)+' | عدد الأحرف: '+v.length}
  try{localStorage.setItem('murshidBookText',bookText)}catch(e){}
  try{
-  generate();generateExplanation();
-  setStatus('اكتمل رفع الكتاب وقراءة النص، وتم إنشاء تحضير الدفتر والشرح تلقائيًا. راجعي عنوان الدرس والنص المستخرج قبل الطباعة أو التنزيل.',100);
+  await Promise.all([generate(),generateExplanation()]);
+  setStatus('اكتملت قراءة الكتاب ومحاولة إعداد التحضير والشرح تلقائيًا. راجعي عنوان الدرس والنص المستخرج قبل الطباعة أو التنزيل.',100);
   $('prepCard').scrollIntoView({behavior:'smooth',block:'start'});
  }catch(e){setStatus('تم استخراج نص الكتاب، لكن تعذر إنشاء المخرجات تلقائيًا: '+e.message+' يمكنك الضغط على زري إنشاء التحضير والشرح.',100)}
 }
